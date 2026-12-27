@@ -295,5 +295,7 @@ export default {
   'err.not_found': "That doesn't exist any more.",
   'err.conflict': "That couldn't be saved as it stands.",
   'err.validation_error': 'Check the highlighted fields.',
-  'err.internal_error': 'Something went wrong. Reference: {ref}.',
+  'err.internal_error': 'Something went wrong on the server: {request} answered {status}. Reference: {ref}.',
+  'err.bad_response': 'The server gave no usable answer: {request} answered {status}.',
+  'err.unreachable': "Couldn't reach the server: {request} got no answer.",
 };

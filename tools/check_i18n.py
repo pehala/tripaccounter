@@ -9,7 +9,8 @@ Checks, purely against the source text:
    called with {n} picks '<key>.<CLDR category>'), or a dynamic prefix —
    `t('prefix.' + expr)` or `` t(`prefix.${expr}`) `` — whose prefix the key
    starts with (err.<code>, lang.<xx>, split.mode.<mode>, ...)
-5. every {code} in API.md's error tables has a matching err.<code> key
+5. every {code} in API.md's error tables, and every code api.js adds for an answer
+   that is not the API's, has a matching err.<code> key
 
 Run directly (`python -m tools.check_i18n`) or via `make lint`.
 """
@@ -22,6 +23,7 @@ ROOT = Path(__file__).resolve().parent.parent
 I18N_DIR = ROOT / "static" / "js" / "i18n"
 JS_ROOT = ROOT / "static" / "js"
 API_MD = ROOT / "design" / "API.md"
+API_JS = JS_ROOT / "api.js"
 
 KEY_VALUE_RE = re.compile(r"'([a-zA-Z0-9_.]+)'\s*:\s*(?:'(?:[^'\\]|\\.)*'|\"(?:[^\"\\]|\\.)*\")")
 # The quote must end the argument (','/')' next) — 'err.' + expr is a
@@ -119,6 +121,11 @@ def api_error_codes() -> set[str]:
     return codes
 
 
+def client_error_codes() -> set[str]:
+    """Return the codes api.js itself gives a failure the API did not describe."""
+    return set(re.findall(r"\bcode: '([a-z][a-z_]*)'", API_JS.read_text()))
+
+
 def plural_family_problems(catalogs: dict[str, set[str]], en_keys: set[str]) -> list[str]:
     """Find plural-coverage gaps en.js's key set alone won't show.
 
@@ -193,16 +200,16 @@ def main() -> int:  # noqa: PLR0912
             continue
         problems.append(f"t('{key}') used in static/js/ but missing from en.js")
 
-    codes = api_error_codes()
+    codes = api_error_codes() | client_error_codes()
     expected_err_keys = {f"err.{code}" for code in codes}
     actual_err_keys = {k for k in en_keys if k.startswith("err.")}
     missing_err = expected_err_keys - actual_err_keys
     extra_err = actual_err_keys - expected_err_keys
     if missing_err:
-        problems.append(f"API.md has error codes with no err.* catalog key: {sorted(missing_err)}")
+        problems.append(f"error codes with no err.* catalog key: {sorted(missing_err)}")
     if extra_err:
         problems.append(
-            f"catalog has err.* keys for codes API.md does not define: {sorted(extra_err)}"
+            f"err.* keys for codes neither API.md nor api.js defines: {sorted(extra_err)}"
         )
     if "err." not in dynamic:
         problems.append("no `t('err.' + code)` call found — err.* keys would be unreachable")
