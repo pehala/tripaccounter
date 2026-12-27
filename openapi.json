@@ -2813,6 +2813,17 @@
             "title": "People Count",
             "type": "integer"
           },
+          "settled_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Settled At"
+          },
           "slug": {
             "title": "Slug",
             "type": "string"
@@ -2848,6 +2859,7 @@
           "archived",
           "people_count",
           "item_count",
+          "settled_at",
           "created_at",
           "updated_at"
         ],

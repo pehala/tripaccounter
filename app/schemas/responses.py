@@ -276,6 +276,7 @@ class TripSummaryOut(BaseModel):
     archived: bool
     people_count: int
     item_count: int
+    settled_at: str | None
     created_at: str
     updated_at: str
 
@@ -293,6 +294,7 @@ class TripSummaryOut(BaseModel):
             archived=trip.archived,
             people_count=people_count,
             item_count=item_count,
+            settled_at=iso_z(trip.settled_at) if trip.settled_at is not None else None,
             created_at=iso_z(trip.created_at),
             updated_at=iso_z(trip.updated_at),
         )
