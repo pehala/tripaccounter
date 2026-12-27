@@ -96,7 +96,7 @@ def create_person(
     return person
 
 
-def update_person(  # noqa: PLR0913, PLR0917
+def update_person(
     session: Session, person: Person, name, default_weight, active, sort_order
 ) -> Person:
     """Apply the given field updates to a person, raising on a duplicate name."""

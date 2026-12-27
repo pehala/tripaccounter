@@ -26,6 +26,9 @@ target-version = "py313"
 extend-select = ["E", "F", "I", "B", "UP", "SIM", "PL", "D"]
 ignore = ["PLR2004", "D107", "D203", "D213"]
 
+[tool.ruff.lint.pylint]
+max-args = 7
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-n4"

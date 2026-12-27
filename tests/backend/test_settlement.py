@@ -411,7 +411,7 @@ def test_settled_item_restating_a_weighted_split_saves(client, trip_url, item_bo
         pytest.param({"wallet_id": None}, id="wallet-of-the-payer"),
     ],
 )
-def test_settled_item_editable_field_saves(client, trip, settled, editable, body, trip_url):  # noqa: PLR0913, PLR0917 (the fixtures are the setup)
+def test_settled_item_editable_field_saves(client, trip, settled, editable, body, trip_url):
     """Every item field outside `net` stays writable on a settled trip.
 
     A `None` in the case stands for the row `editable` created for that field.
@@ -534,7 +534,7 @@ def test_settled_trip_rejects_a_whole_object_write(client, trip, locked, write):
 # --- lock / unlock cycles -----------------------------------------------------
 
 
-def test_settle_unlock_cycles_keep_only_the_latest_agreement(  # noqa: PLR0913, PLR0917 (the fixtures are the setup)
+def test_settle_unlock_cycles_keep_only_the_latest_agreement(
     client, trip, item, settle, ids, trip_url, create
 ):
     """Settle, unlock, settle anew, unlock, settle: each step holds exactly its own agreement.

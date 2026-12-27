@@ -63,7 +63,7 @@ def test_stays_list_orders_by_check_in_then_name(client, trip_url, stay_body, cr
     assert [s["name"] for s in listed] == ["Camp", "Barn", "Hut"]
 
 
-def test_stay_totals_sum_its_items_per_currency_with_nightly_average(  # noqa: PLR0913, PLR0917 (the fixtures are the setup)
+def test_stay_totals_sum_its_items_per_currency_with_nightly_average(
     client, trip_url, currencies, item_body, stay_body, create
 ):
     """Each currency's total divides over the nights, floored at six places, never converted."""

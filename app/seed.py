@@ -535,7 +535,7 @@ def add_stays(session: Session, trip_id: int, ids: SeedIds, spec: SeedTrip) -> l
     return [stay.id for stay in stays]
 
 
-def add_item(  # noqa: PLR0913, PLR0917
+def add_item(
     session: Session,
     trip: Trip,
     ids: SeedIds,

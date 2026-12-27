@@ -91,7 +91,7 @@ def test_patch_person_active_false_hides_from_new_splits(
         ),
     ],
 )
-def test_deactivated_sharer_keeps_their_share_through_a_full_edit(  # noqa: PLR0913, PLR0917 (the fixtures are the setup)
+def test_deactivated_sharer_keeps_their_share_through_a_full_edit(
     client, trip, item_body, deactivate, case, trip_url, create
 ):
     """An item still lists a sharer deactivated since, and resending its split keeps them on it."""
@@ -116,7 +116,7 @@ def test_deactivated_sharer_keeps_their_share_through_a_full_edit(  # noqa: PLR0
     assert response.json()["item"]["split"]["shares"] == expected_shares
 
 
-def test_amount_only_edit_keeps_deactivated_sharer(  # noqa: PLR0913, PLR0917 (the fixtures are the setup)
+def test_amount_only_edit_keeps_deactivated_sharer(
     client, trip_url, people, item_body, deactivate, create
 ):
     """An amount-only edit re-splits over the saved sharers, a deactivated one included."""
@@ -144,7 +144,7 @@ def test_preview_split_lists_a_deactivated_sharer(client, trip_url, people, item
     ]
 
 
-def test_edit_keeps_a_deactivated_payer(client, trip_url, people, item_body, deactivate, create):  # noqa: PLR0913, PLR0917 (the fixtures are the setup)
+def test_edit_keeps_a_deactivated_payer(client, trip_url, people, item_body, deactivate, create):
     """Resending the payer an item already has is accepted after that payer was deactivated."""
     body = item_body(amount="18400", payer_id=people[0]["id"])
     created = create("items", body)
@@ -319,7 +319,7 @@ def test_create_person_gets_a_default_card_wallet(client, trip, trip_url):
     }
 
 
-def test_delete_person_referenced_by_transfer_is_409_in_use(  # noqa: PLR0913, PLR0917 (the fixtures are the setup)
+def test_delete_person_referenced_by_transfer_is_409_in_use(
     client, trip, person_id, default_wallet_of, trip_url, create
 ):
     """A person whose wallet appears in a transfer can't be deleted, even with no items."""
@@ -339,7 +339,7 @@ def test_delete_person_referenced_by_transfer_is_409_in_use(  # noqa: PLR0913, P
     assert response.json()["error"]["fields"]["id"]["code"] == "in_use"
 
 
-def test_delete_currency_referenced_by_transfer_is_409_in_use(  # noqa: PLR0913, PLR0917 (the fixtures are the setup)
+def test_delete_currency_referenced_by_transfer_is_409_in_use(
     client, trip_url, person_id, default_wallet_of, currencies, create
 ):
     """A currency used only by a transfer, never an item, still can't be deleted."""
