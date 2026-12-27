@@ -87,7 +87,7 @@ def test_first_visit_to_balances_costs_its_report_and_the_exchange_rates(
     calls = count_requests(API_CALLS)
 
     open_tab("Balances")
-    expect(items_page.locator(".rate-average").first).to_be_visible()
+    expect(items_page.locator(".rate-average").first).to_be_attached()
 
     assert len(calls) == 2
 

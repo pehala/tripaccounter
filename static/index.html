@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
 <meta name="description" content="Shared holiday expense tracker: who paid, who owes what, per currency.">
 <title>Trip Accounter</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -13,11 +14,13 @@
 <script>
   // Applied before any stylesheet loads so a full page load never paints the
   // wrong theme first — every tab is its own page load, so this runs every time.
+  // The settings menu's choice wins; without one the page follows the system.
   (function () {
-    var theme = localStorage.getItem('theme');
-    if (theme) document.documentElement.dataset.bsTheme = theme;
+    var theme = localStorage.getItem('theme')
+      || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    document.documentElement.dataset.bsTheme = theme;
     var bar = document.querySelector('meta[name=theme-color]');
-    if (theme === 'dark') bar.content = bar.dataset.dark;
+    bar.content = bar.dataset[theme];
   })();
 </script>
 

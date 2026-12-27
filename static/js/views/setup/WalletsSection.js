@@ -6,6 +6,7 @@ import { api, attempt } from '../../api.js';
 import { pushFlash } from '../../components/Flash.js';
 import { Avatar } from '../../components/Avatar.js';
 import { errText } from '../../components/errText.js';
+import { EditableValue } from '../../components/EditableValue.js';
 import { FieldError } from '../../components/FieldError.js';
 import { AddToggle } from '../../components/AddToggle.js';
 
@@ -49,7 +50,7 @@ function WalletRow({ wallet, owner, slug, locale }) {
 
   return html`
     <li class="list-group-item">
-      <div class="d-flex justify-content-between align-items-center">
+      <div class="d-flex flex-wrap justify-content-between align-items-center column-gap-2">
         ${renaming
           ? html`
               <span class="d-inline-flex gap-1 align-items-center flex-grow-1">
@@ -60,11 +61,11 @@ function WalletRow({ wallet, owner, slug, locale }) {
               </span>
             `
           : html`
-              <span style="cursor:pointer" onClick=${() => { setDraft(wallet.name); setRenaming(true); }}>
+              <${EditableValue} onClick=${() => { setDraft(wallet.name); setRenaming(true); }}>
                 <${Avatar} person=${owner} /> ${wallet.name}
-              </span>
+              <//>
             `}
-        <span class="d-flex align-items-center gap-2">
+        <span class="d-flex flex-wrap align-items-center justify-content-end column-gap-2 ms-auto">
           <small class="text-body-secondary">
             ${wallet.is_default && `${t('setup.default')} · `}${wallet.tracked ? t('setup.wallet_tracked') : t('setup.wallet_untracked')}
           </small>
@@ -118,13 +119,13 @@ export function WalletsSection({ trip, locale }) {
       </div>
       ${adding && html`
         <form class="card-body d-flex flex-wrap gap-2 align-items-start border-bottom" onSubmit=${add}>
-          <select class="form-select form-select-sm" style="width:10rem" value=${personId ?? ''}
+          <select class="form-select form-select-sm" style="width:10rem" aria-label=${t('stats.dim.person')} value=${personId ?? ''}
                   onChange=${(e) => setPersonId(Number(e.target.value))}>
             ${trip.people.map((p) => html`<option key=${p.id} value=${p.id}>${p.name}</option>`)}
           </select>
           <div>
             <input class="form-control form-control-sm ${error?.name ? 'is-invalid' : ''}" style="width:10rem"
-                   placeholder=${t('setup.wallet_name_placeholder')} value=${name} onInput=${(e) => setName(e.target.value)} required autofocus />
+                   placeholder=${t('setup.wallet_name_placeholder')} aria-label=${t('setup.wallet_name_placeholder')} value=${name} onInput=${(e) => setName(e.target.value)} required autofocus />
             <${FieldError} error=${error?.name} locale=${locale} />
           </div>
           <div class="form-check form-switch mt-1">
@@ -142,7 +143,7 @@ export function WalletsSection({ trip, locale }) {
                         slug=${trip.slug} locale=${locale} />
         `)}
       </ul>
-      <div class="card-body pt-0"><small class="text-body-secondary">${t('setup.wallets_hint')}</small></div>
+      <div class="card-body py-2"><small class="text-body-secondary">${t('setup.wallets_hint')}</small></div>
     </div>
   `;
 }

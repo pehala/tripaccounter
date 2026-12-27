@@ -53,7 +53,7 @@ export function Shell({ children }) {
         <a class="navbar-brand fw-semibold fs-6 me-3" href="/">
           <img src=${asset('favicon.svg')} alt="" width="18" height="18" class="d-inline-block align-text-bottom me-1" />
           ${t('app.name')}</a>
-        <ul class="navbar-nav me-auto">
+        <ul class="navbar-nav me-auto text-nowrap">
           <li class="nav-item dropdown">
             <a ref=${toggleRef} class="nav-link py-1 dropdown-toggle" href="/" data-bs-toggle="dropdown" aria-expanded="false">${t('trips.title')}</a>
             <ul class="dropdown-menu small">

@@ -41,7 +41,7 @@ def test_a_range_keeps_only_its_days(stats_page):
 
     expect(rows_of(stats_page, ISK_ID)).to_have_count(1)
     expect(rows_of(stats_page, ISK_ID).first).to_contain_text("14 Sep")
-    expect(stats_page.locator(f"#cur-{ISK_ID} h2")).to_contain_text("26,300 total")
+    expect(stats_page.locator(f"#cur-{ISK_ID} h2")).to_contain_text("26,300 ISK total")
 
 
 def test_no_date_change_costs_a_request(stats_page, count_requests):

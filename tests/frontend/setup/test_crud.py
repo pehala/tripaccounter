@@ -55,6 +55,16 @@ def test_rename(setup_card, header, row_selector, current, renamed):
     expect(section.locator(row_selector).filter(has_text=renamed)).to_have_count(1)
 
 
+def test_rename_opens_from_the_keyboard(setup_card):
+    """A name is a real button: focus plus Enter opens the same inline input a click does."""
+    section = setup_card("People")
+    section.get_by_role("button", name="Petr").focus()
+
+    section.page.keyboard.press("Enter")
+
+    expect(section.locator("input")).to_have_value("Petr")
+
+
 def test_trip_dates_edit_updates_the_shown_range(setup_card):
     """Editing the two date inputs and saving PATCHes both fields and shows the new range."""
     section = setup_card("Trip")

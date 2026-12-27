@@ -3,7 +3,8 @@ import { html } from '../h.js';
 import { api } from '../api.js';
 import { reload, invalidateMoneyViews } from '../store.js';
 import { t, getLocale } from '../i18n/index.js';
-import { parse, money, fmtParams, toInputValue, fromInputValue, nowIn } from '../fmt.js';
+import { parse, money, fmtParams, toInputValue, fromInputValue, nowIn, wallClock } from '../fmt.js';
+import { showCollapse } from '../collapse.js';
 import { routeError } from './errText.js';
 import { PersonChip } from './PersonChip.js';
 import { LabelInput } from './LabelInput.js';
@@ -11,6 +12,11 @@ import { SplitEditor } from './SplitEditor.js';
 import { TransferFields } from './TransferFields.js';
 import { TimezoneSelect } from './TimezoneSelect.js';
 import { lastZone, rememberZone, whenBody } from '../zones.js';
+
+// What the form asks for first is the amount, the name, who paid, how it splits and the
+// labels; the rest has a default and sits in this folded section, open on an edit.
+const DETAILS = 'item-details';
+const DETAIL_FIELDS = ['wallet_id', 'country_id', 'stay_id', 'occurred_at', 'occurred_tz', 'city', 'map_url', 'lat', 'lon'];
 
 function walletsFor(trip, personId) {
   return (trip.wallets || []).filter((w) => w.person_id === personId);
@@ -145,8 +151,12 @@ export function ItemModal({ trip, labels, entry, onClose }) {
     bsRef.current = window.bootstrap.Modal.getOrCreateInstance(el);
     bsRef.current.show();
     const onHidden = () => onClose();
+    // Bootstrap focuses the dialog itself; a new expense starts at its amount.
+    const onShown = () => { if (!isEdit) el.querySelector('input[name="amount"]')?.focus(); };
     el.addEventListener('hidden.bs.modal', onHidden);
+    el.addEventListener('shown.bs.modal', onShown);
     return () => {
+      el.removeEventListener('shown.bs.modal', onShown);
       el.removeEventListener('hidden.bs.modal', onHidden);
       bsRef.current.hide();
     };
@@ -337,7 +347,17 @@ export function ItemModal({ trip, labels, entry, onClose }) {
   }
 
   function showError(err) {
-    setFieldErrors(routeError(err, locale));
+    const errors = routeError(err, locale);
+    setFieldErrors(errors);
+    if (DETAIL_FIELDS.some((name) => errors[name])) showCollapse(DETAILS);
+  }
+
+  // The defaults the folded section holds, so a wrong one shows without opening it.
+  function detailsSummary() {
+    const country = trip.countries.find((c) => c.id === state.countryId);
+    const wallet = (trip.wallets || []).find((w) => w.id === state.walletId);
+    return [state.occurredAt && wallClock(state.occurredAt, locale), wallet?.name, country?.name]
+      .filter(Boolean).join(' · ');
   }
 
   async function remove() {
@@ -399,17 +419,10 @@ export function ItemModal({ trip, labels, entry, onClose }) {
             `}
 
             ${kind === 'item' && html`
-            <div class="mb-3">
-              <input class="form-control form-control-lg ${fieldErrors.name ? 'is-invalid' : ''}" name="name"
-                     placeholder=${t('item.name_placeholder')} autocomplete="off" required autofocus
-                     value=${state.name} onInput=${(e) => set({ name: e.target.value })} />
-              ${fieldError('name')}
-            </div>
-
             ${settled && html`<div class="alert alert-secondary py-2 px-3 small settled-hint">${t('settlement.locked_hint')}</div>`}
             <div class="input-group input-group-lg mb-3">
               <input class="form-control num text-end fw-semibold ${fieldErrors.amount ? 'is-invalid' : ''}" name="amount"
-                     inputmode="decimal" placeholder="0" required disabled=${settled}
+                     inputmode="decimal" placeholder="0" aria-label=${t('item.amount_label')} required disabled=${settled}
                      value=${state.amount} onInput=${(e) => set({ amount: e.target.value })} onChange=${amountChanged} />
               <select class="form-select flex-grow-0 w-auto" name="currency_id" value=${state.currencyId}
                       disabled=${settled} onChange=${currencyChanged}>
@@ -418,23 +431,12 @@ export function ItemModal({ trip, labels, entry, onClose }) {
               ${fieldError('amount')}${fieldError('currency_id')}
             </div>
 
-            <label class="form-label small mb-1">${t('item.country_label')} <span class="text-danger">*</span></label>
-            <select class="form-select mb-3 ${fieldErrors.country_id ? 'is-invalid' : ''}" name="country_id" required
-                    value=${state.countryId ?? ''}
-                    onChange=${(e) => set({ countryId: Number(e.target.value), countryTouched: true })}>
-              ${trip.countries.map((c) => html`<option key=${c.id} value=${c.id}>${c.flag} ${c.name}</option>`)}
-            </select>
-            ${fieldError('country_id')}
-
-            ${(trip.stays || []).length > 0 && html`
-              <label class="form-label small mb-1" for="item-stay">${t('item.stay_label')}</label>
-              <select id="item-stay" class="form-select mb-3 ${fieldErrors.stay_id ? 'is-invalid' : ''}" name="stay_id"
-                      value=${state.stayId ?? ''} onChange=${stayChanged}>
-                <option value="">${t('item.stay_none')}</option>
-                ${trip.stays.map((st) => html`<option key=${st.id} value=${st.id}>${st.name}</option>`)}
-              </select>
-              ${fieldError('stay_id')}
-            `}
+            <div class="mb-3">
+              <input class="form-control form-control-lg ${fieldErrors.name ? 'is-invalid' : ''}" name="name"
+                     placeholder=${t('item.name_placeholder')} autocomplete="off" required aria-label=${t('item.name_placeholder')}
+                     value=${state.name} onInput=${(e) => set({ name: e.target.value })} />
+              ${fieldError('name')}
+            </div>
 
             <label class="form-label small mb-1">${t('item.paid_by_label')}</label>
             <div class="d-flex gap-1 flex-wrap mb-3">
@@ -445,13 +447,6 @@ export function ItemModal({ trip, labels, entry, onClose }) {
             </div>
             ${fieldError('payer_id')}
 
-            <label class="form-label small mb-1">${t('item.wallet_label')}</label>
-            <select class="form-select mb-3 ${fieldErrors.wallet_id ? 'is-invalid' : ''}" name="wallet_id"
-                    value=${state.walletId ?? ''} onChange=${(e) => set({ walletId: Number(e.target.value) })}>
-              ${walletsFor(trip, state.payerId).map((w) => html`<option key=${w.id} value=${w.id}>${w.name}</option>`)}
-            </select>
-            ${fieldError('wallet_id')}
-
             <${SplitEditor} people=${splitPeople} mode=${state.splitMode} onModeChange=${changeMode}
                             included=${state.included} onToggle=${toggleIncluded}
                             weights=${state.weights} onWeightChange=${changeWeight}
@@ -460,50 +455,89 @@ export function ItemModal({ trip, labels, entry, onClose }) {
                             locale=${locale} disabled=${settled} />
             ${fieldError('split_mode')}${fieldError('shares')}
 
-            <div class="row g-3 mt-0">
-              <div class="col-12 col-sm-6">
-                <label class="form-label small mb-1">${t('item.when_label')}</label>
-                <input type="datetime-local" class="form-control ${fieldErrors.occurred_at ? 'is-invalid' : ''}"
-                       value=${state.occurredAt} onChange=${(e) => set({ occurredAt: e.target.value })} />
-                ${fieldError('occurred_at')}
-                <label class="form-label small mb-1 mt-2" for="item-zone">${t('item.zone_label')}</label>
-                <${TimezoneSelect} id="item-zone" small value=${state.occurredTz}
-                                   onChange=${(zone) => set({ occurredTz: zone })} />
-                ${fieldError('occurred_tz')}
-              </div>
-              <div class="col-12 col-sm-6">
-                <label class="form-label small mb-1">${t('item.labels_label')}</label>
-                <${LabelInput} value=${state.labels} onChange=${(v) => set({ labels: v })}
-                               suggestions=${labels.map((l) => l.name)} listId="trip-labels" />
-                <div class="form-text">${t('item.labels_hint')}</div>
-              </div>
-              <div class="col-12 col-sm-6">
-                <label class="form-label small mb-1">${t('item.city_label')}
-                  <span class="text-body-secondary">${t('item.city_optional')}</span></label>
-                <input class="form-control ${fieldErrors.city ? 'is-invalid' : ''}" name="city"
-                       placeholder=${t('item.city_placeholder')}
-                       value=${state.city} onInput=${(e) => set({ city: e.target.value, cityTouched: true })} />
-                ${fieldError('city')}
-              </div>
-              <div class="col-12">
-                <label class="form-label small mb-1">${t('item.location_label')}
-                  <span class="text-body-secondary">${t('item.location_optional')}</span></label>
-                <div class="input-group mb-2">
-                  <span class="input-group-text"><i class="bi bi-geo-alt"></i></span>
-                  <input class="form-control ${fieldErrors.map_url ? 'is-invalid' : ''}"
-                         placeholder=${t('item.location_map_placeholder')}
-                         value=${state.mapUrl} onInput=${(e) => set({ mapUrl: e.target.value })} />
+            <div class="my-3">
+              <label class="form-label small mb-1">${t('item.labels_label')}</label>
+              <${LabelInput} value=${state.labels} onChange=${(v) => set({ labels: v })}
+                             suggestions=${labels.map((l) => l.name)} listId="trip-labels" />
+              <div class="form-text">${t('item.labels_hint')}</div>
+            </div>
+            <div class="border rounded">
+              <button class="btn btn-sm w-100 text-start d-flex align-items-center gap-2 px-3 py-2 ${isEdit ? '' : 'collapsed'}" type="button"
+                      data-bs-toggle="collapse" data-bs-target="#${DETAILS}" aria-expanded=${String(isEdit)}>
+                <i class="bi bi-three-dots"></i>
+                <span>${t('item.more')}</span>
+                <span class="ms-auto small text-body-secondary text-end">${detailsSummary()}</span>
+                <i class="bi bi-chevron-down"></i>
+              </button>
+              <div class="collapse ${isEdit ? 'show' : ''}" id=${DETAILS}>
+                <div class="row g-3 px-3 pb-3 pt-1">
+                  <div class="col-12 col-sm-6">
+                    <label class="form-label small mb-1">${t('item.when_label')}</label>
+                    <input type="datetime-local" class="form-control ${fieldErrors.occurred_at ? 'is-invalid' : ''}"
+                           value=${state.occurredAt} onChange=${(e) => set({ occurredAt: e.target.value })} />
+                    ${fieldError('occurred_at')}
+                    <label class="form-label small mb-1 mt-2" for="item-zone">${t('item.zone_label')}</label>
+                    <${TimezoneSelect} id="item-zone" small value=${state.occurredTz}
+                                       onChange=${(zone) => set({ occurredTz: zone })} />
+                    ${fieldError('occurred_tz')}
+                  </div>
+                  <div class="col-12 col-sm-6">
+                    <label class="form-label small mb-1">${t('item.wallet_label')}</label>
+                    <select class="form-select ${fieldErrors.wallet_id ? 'is-invalid' : ''}" name="wallet_id"
+                            value=${state.walletId ?? ''} onChange=${(e) => set({ walletId: Number(e.target.value) })}>
+                      ${walletsFor(trip, state.payerId).map((w) => html`<option key=${w.id} value=${w.id}>${w.name}</option>`)}
+                    </select>
+                    ${fieldError('wallet_id')}
+                  </div>
+                  <div class="col-12 col-sm-6">
+                    <label class="form-label small mb-1">${t('item.country_label')} <span class="text-danger">*</span></label>
+                    <select class="form-select ${fieldErrors.country_id ? 'is-invalid' : ''}" name="country_id" required
+                            value=${state.countryId ?? ''}
+                            onChange=${(e) => set({ countryId: Number(e.target.value), countryTouched: true })}>
+                      ${trip.countries.map((c) => html`<option key=${c.id} value=${c.id}>${c.flag} ${c.name}</option>`)}
+                    </select>
+                    ${fieldError('country_id')}
+                  </div>
+                  ${(trip.stays || []).length > 0 && html`
+                    <div class="col-12 col-sm-6">
+                      <label class="form-label small mb-1" for="item-stay">${t('item.stay_label')}</label>
+                      <select id="item-stay" class="form-select ${fieldErrors.stay_id ? 'is-invalid' : ''}" name="stay_id"
+                              value=${state.stayId ?? ''} onChange=${stayChanged}>
+                        <option value="">${t('item.stay_none')}</option>
+                        ${trip.stays.map((st) => html`<option key=${st.id} value=${st.id}>${st.name}</option>`)}
+                      </select>
+                      ${fieldError('stay_id')}
+                    </div>
+                  `}
+                  <div class="col-12 col-sm-6">
+                    <label class="form-label small mb-1">${t('item.city_label')}
+                      <span class="text-body-secondary ms-1">${t('item.city_optional')}</span></label>
+                    <input class="form-control ${fieldErrors.city ? 'is-invalid' : ''}" name="city"
+                           placeholder=${t('item.city_placeholder')}
+                           value=${state.city} onInput=${(e) => set({ city: e.target.value, cityTouched: true })} />
+                    ${fieldError('city')}
+                  </div>
+                  <div class="col-12">
+                    <label class="form-label small mb-1">${t('item.location_label')}
+                      <span class="text-body-secondary ms-1">${t('item.location_optional')}</span></label>
+                    <div class="input-group mb-2">
+                      <span class="input-group-text"><i class="bi bi-geo-alt"></i></span>
+                      <input class="form-control ${fieldErrors.map_url ? 'is-invalid' : ''}"
+                             placeholder=${t('item.location_map_placeholder')}
+                             value=${state.mapUrl} onInput=${(e) => set({ mapUrl: e.target.value })} />
+                    </div>
+                    ${fieldError('map_url')}
+                    <div class="input-group">
+                      <input class="form-control num ${fieldErrors.lat ? 'is-invalid' : ''}" inputmode="decimal"
+                             placeholder=${t('item.location_lat_placeholder')}
+                             value=${state.lat} onInput=${(e) => set({ lat: e.target.value })} />
+                      <input class="form-control num ${fieldErrors.lon ? 'is-invalid' : ''}" inputmode="decimal"
+                             placeholder=${t('item.location_lon_placeholder')}
+                             value=${state.lon} onInput=${(e) => set({ lon: e.target.value })} />
+                    </div>
+                    ${fieldError('lat')}${fieldError('lon')}
+                  </div>
                 </div>
-                ${fieldError('map_url')}
-                <div class="input-group">
-                  <input class="form-control num ${fieldErrors.lat ? 'is-invalid' : ''}" inputmode="decimal"
-                         placeholder=${t('item.location_lat_placeholder')}
-                         value=${state.lat} onInput=${(e) => set({ lat: e.target.value })} />
-                  <input class="form-control num ${fieldErrors.lon ? 'is-invalid' : ''}" inputmode="decimal"
-                         placeholder=${t('item.location_lon_placeholder')}
-                         value=${state.lon} onInput=${(e) => set({ lon: e.target.value })} />
-                </div>
-                ${fieldError('lat')}${fieldError('lon')}
               </div>
             </div>
             `}

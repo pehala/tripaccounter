@@ -13,6 +13,7 @@ import { isBeforeTrip } from '../days.js';
 import { LabelBadge } from '../components/LabelBadge.js';
 import { Loading } from '../components/Loading.js';
 import { TotalRatesPanel } from '../components/TotalRatesPanel.js';
+import { SettledBadge } from '../components/SettledBadge.js';
 import { StatsChart } from '../components/StatsChart.js';
 
 // Every dimension the picker offers, in its order, mapped to the key it answers
@@ -218,16 +219,17 @@ function BreakdownNode({ node, parentTotal, code, trip, locale }) {
 // Shared renderer for a currency's own breakdown *or* the Total's converted
 // one — both normalize to the same index before calling in, so the tree isn't
 // written once per currency and again for the Total.
-function StatSection({ id, code, badgeLabel = code, index, dims, trip, locale, view, range, extra, showRows = true }) {
+function StatSection({ id, code, badgeLabel = code, index, dims, trip, locale, view, range, extra, badge, showRows = true }) {
   const total = (index.get('') ?? [])[0]?.amount ?? null;
   const chart = showRows && view === 'chart' && dims.length > 0;
   const nodes = showRows && !chart ? buildNodes(index, dims, 0, {}) : [];
 
   return html`
     <section id="cur-${id}" class="mb-4 scroll-anchor">
-      <h2 class="h6 d-flex align-items-center gap-2 pt-2">
-        <span class="badge text-bg-primary">${badgeLabel}</span>
-        ${total !== null && html`<b class="num">${t('stats.total', { amount: money(total, locale) })} ${code}</b>`}
+      <h2 class="h5 d-flex flex-wrap align-items-center gap-2 pt-2">
+        ${(id === 'total' || total === null) && html`<span class="currency-code">${badgeLabel}</span>`}
+        ${total !== null && html`<b class="num">${t('stats.total', { amount: `${money(total, locale)} ${code}` })}</b>`}
+        ${badge}
       </h2>
 
       ${extra}
@@ -239,14 +241,14 @@ function StatSection({ id, code, badgeLabel = code, index, dims, trip, locale, v
           ${chart
             ? html`<${StatsChart} spec=${chartSpec(index, dims, trip, locale, range)} code=${code} locale=${locale} />`
             : html`
-              <ul class="list-group list-group-flush">
+              <ul class="list-group shadow-sm">
                 ${nodes.map((node) => html`
                   <${BreakdownNode} key=${JSON.stringify(node.row.keys)} node=${node} parentTotal=${total}
                                     code=${code} trip=${trip} locale=${locale} />
                 `)}
               </ul>
             `}
-          ${dims.includes('label') && html`<div class="alert alert-secondary py-2 px-3 small mt-2 mb-0">${t('stats.overlap_note')}</div>`}
+          ${dims.includes('label') && html`<p class="small text-body-secondary mt-2 mb-0">${t('stats.overlap_note')}</p>`}
         </div>
       `}
     </section>
@@ -262,65 +264,63 @@ function StatsPicker({
   const available = Object.keys(DIMENSIONS).filter((dim) => !dims.includes(dim));
 
   return html`
-    <div class="card shadow-sm mb-3">
-      <div class="card-header fw-semibold d-flex align-items-center justify-content-between">
-        ${t('stats.breakdown')}
-        <div class="btn-group btn-group-sm" role="group">
-          ${['list', 'chart'].map((option) => html`
-            <button key=${option} type="button" aria-pressed=${option === view}
-                    class="btn ${option === view ? 'btn-primary' : 'btn-secondary'}"
-                    onClick=${() => onViewChange(option)}>
-              <i class="bi ${option === 'list' ? 'bi-list-ul' : 'bi-bar-chart'}"></i> ${t(`stats.view.${option}`)}
-            </button>
-          `)}
-        </div>
-      </div>
-      <div class="card-body">
+    <div class="card shadow-sm mb-3 stats-picker" role="group" aria-label=${t('stats.breakdown')}>
+      <div class="card-body d-flex flex-wrap align-items-center column-gap-4 row-gap-2 py-2">
         ${options.length > 1 && html`
-          <div class="row g-2 align-items-center mb-3">
-            <div class="col-auto"><label class="col-form-label col-form-label-sm" for="stats-currency">${t('stats.showing')}</label></div>
-            <div class="col-auto">
-              <select id="stats-currency" class="form-select form-select-sm" value=${String(shown)}
-                      onChange=${(e) => onShownChange(e.target.value === 'total' ? 'total' : Number(e.target.value))}>
-                ${options.map((option) => html`<option key=${option.id} value=${String(option.id)}>${option.label}</option>`)}
-              </select>
-            </div>
-          </div>
+          <select id="stats-currency" class="form-select form-select-sm w-auto" value=${String(shown)}
+                  aria-label=${t('stats.showing')}
+                  onChange=${(e) => onShownChange(e.target.value === 'total' ? 'total' : Number(e.target.value))}>
+            ${options.map((option) => html`<option key=${option.id} value=${String(option.id)}>${option.label}</option>`)}
+          </select>
         `}
-        <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-          <label class="col-form-label col-form-label-sm" for="stats-from">${t('stats.from')}</label>
-          <input id="stats-from" type="date" class="form-control form-control-sm w-auto" value=${range.from ?? ''}
-                 max=${range.to ?? ''} onChange=${(e) => onRangeChange({ ...range, from: e.target.value || null })} />
-          <label class="col-form-label col-form-label-sm" for="stats-to">${t('stats.to')}</label>
-          <input id="stats-to" type="date" class="form-control form-control-sm w-auto" value=${range.to ?? ''}
-                 min=${range.from ?? ''} onChange=${(e) => onRangeChange({ ...range, to: e.target.value || null })} />
-          ${startDate && range.from !== startDate && html`
-            <button type="button" class="btn btn-sm btn-secondary"
-                    onClick=${() => onRangeChange({ ...range, from: startDate })}>
-              ${t('stats.trip_start')}
-            </button>
-          `}
-          ${isDated(range) && html`
-            <button type="button" class="btn btn-sm btn-secondary"
-                    onClick=${() => onRangeChange({ from: null, to: null })}>
-              ${t('stats.reset')}
-            </button>
-          `}
-        </div>
         <div id="stats-chain" class="d-flex flex-wrap align-items-center gap-2">
           ${dims.map((dim, index) => html`
-            <button key=${dim} type="button" class="btn btn-sm btn-primary d-flex align-items-center gap-1"
-                    onClick=${() => onDimsChange(dims.filter((_, i) => i !== index))}>
+            <button key=${dim} type="button" class="btn btn-sm btn-outline-primary d-flex align-items-center gap-1"
+                    title=${t('action.remove')} onClick=${() => onDimsChange(dims.filter((_, i) => i !== index))}>
               ${t(`stats.dim.${dim}`)} <i class="bi bi-x-lg"></i>
             </button>
           `)}
           ${available.length > 0 && html`
             <select id="stats-dimension" class="form-select form-select-sm w-auto" value=""
+                    aria-label=${t('stats.add_dimension')}
                     onChange=${(e) => e.target.value && onDimsChange([...dims, e.target.value])}>
               <option value="">${t('stats.add_dimension')}</option>
               ${available.map((dim) => html`<option key=${dim} value=${dim}>${t(`stats.dim.${dim}`)}</option>`)}
             </select>
           `}
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <span class="d-flex align-items-center gap-2">
+            <label class="small" for="stats-from">${t('stats.from')}</label>
+            <input id="stats-from" type="date" class="form-control form-control-sm w-auto" value=${range.from ?? ''}
+                   max=${range.to ?? ''} onChange=${(e) => onRangeChange({ ...range, from: e.target.value || null })} />
+          </span>
+          <span class="d-flex align-items-center gap-2">
+            <label class="small" for="stats-to">${t('stats.to')}</label>
+            <input id="stats-to" type="date" class="form-control form-control-sm w-auto" value=${range.to ?? ''}
+                   min=${range.from ?? ''} onChange=${(e) => onRangeChange({ ...range, to: e.target.value || null })} />
+          </span>
+          ${startDate && range.from !== startDate && html`
+            <button type="button" class="btn btn-sm btn-outline-secondary"
+                    onClick=${() => onRangeChange({ ...range, from: startDate })}>
+              ${t('stats.trip_start')}
+            </button>
+          `}
+          ${isDated(range) && html`
+            <button type="button" class="btn btn-sm btn-outline-secondary"
+                    onClick=${() => onRangeChange({ from: null, to: null })}>
+              ${t('stats.reset')}
+            </button>
+          `}
+        </div>
+        <div class="btn-group btn-group-sm ms-auto" role="group">
+          ${['list', 'chart'].map((option) => html`
+            <button key=${option} type="button" aria-pressed=${option === view}
+                    class="btn ${option === view ? 'btn-primary' : 'btn-outline-primary'}"
+                    onClick=${() => onViewChange(option)}>
+              <i class="bi ${option === 'list' ? 'bi-list-ul' : 'bi-bar-chart'}"></i> ${t(`stats.view.${option}`)}
+            </button>
+          `)}
         </div>
       </div>
     </div>
@@ -334,11 +334,12 @@ function TotalSection({ groups, dims, trip, rates, locale, view, range }) {
   const index = indexRows(groups, (rows) =>
     ready ? combineRows(rows, target.id, values, locale) : [], trip.start_date);
 
-  const extra = html`<${TotalRatesPanel} trip=${trip} rates=${rates} locale=${locale} />`;
+  const extra = html`<${TotalRatesPanel} trip=${trip} rates=${rates} locale=${locale} open=${!ready} />`;
 
   return html`
     <${StatSection} id="total" badgeLabel=${t('nav.total')} code=${target.code} index=${index}
-                    dims=${dims} trip=${trip} locale=${locale} view=${view} range=${range} extra=${extra} showRows=${ready} />
+                    dims=${dims} trip=${trip} locale=${locale} view=${view} range=${range} extra=${extra} showRows=${ready}
+                    badge=${html`<${SettledBadge} settlement=${trip.settlement} locale=${locale} />`} />
   `;
 }
 

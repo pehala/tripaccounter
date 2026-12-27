@@ -6,10 +6,12 @@ import { api, attempt } from '../api.js';
 import { routeError } from './errText.js';
 import { FieldError } from './FieldError.js';
 import { RatesForm } from './RatesForm.js';
-import { SettledBadge } from './SettledBadge.js';
+import { CollapsibleSection } from './CollapsibleSection.js';
 
-// The Total's rate form plus settle / unlock, shared by balances and statistics.
-export function TotalRatesPanel({ trip, rates, locale }) {
+// The Total's rate form plus settle / unlock, shared by balances and statistics. The
+// form is folded so the figures lead; its header says what is missing while it is, and
+// settle / unlock stay outside it. `open` starts it unfolded.
+export function TotalRatesPanel({ trip, rates, locale, open = false }) {
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
 
@@ -28,23 +30,28 @@ export function TotalRatesPanel({ trip, rates, locale }) {
   const unlock = () => write('settlement.unlock_confirm',
     () => api.del(`/trips/${trip.slug}/settlement`));
 
+  const settled = Boolean(rates.settlement);
+
   return html`
-    <${RatesForm} trip=${trip} target=${rates.target} values=${rates.values} readOnly=${Boolean(rates.settlement)}
-                  onTargetChange=${rates.onTargetChange} onRateChange=${rates.onRateChange}>
-      ${(rates.settlement || rates.settleable) && html`<div class="d-flex flex-wrap align-items-center gap-2 mt-3 settlement-controls">
-        ${rates.settlement && html`
-          <${SettledBadge} settlement=${rates.settlement} locale=${locale} />
+    <${CollapsibleSection} id="total-rates" icon="bi-calculator" defaultOpen=${open}
+                           title=${settled ? t('rates.settled_rates') : t('rates.your_rates')}
+                           summary=${rates.ready ? null : t('rates.missing')}>
+      <${RatesForm} trip=${trip} target=${rates.target} values=${rates.values} readOnly=${settled}
+                    onTargetChange=${rates.onTargetChange} onRateChange=${rates.onRateChange} />
+    <//>
+    ${rates.ready && html`
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-2 settlement-controls">
+        <span class="small text-body-secondary me-auto">${t('rates.total_note')}</span>
+        ${settled && html`
           <button type="button" class="btn btn-sm btn-outline-secondary" disabled=${busy} onClick=${unlock}>
             <i class="bi bi-unlock"></i> ${t('settlement.unlock')}</button>
         `}
-        ${!rates.settlement && rates.settleable && html`
-          <button type="button" class="btn btn-sm btn-success" disabled=${busy} onClick=${settle}>
+        ${!settled && rates.settleable && html`
+          <button type="button" class="btn btn-sm btn-primary" disabled=${busy} onClick=${settle}>
             <i class="bi bi-lock"></i> ${t('settlement.settle')}</button>
         `}
-      </div>`}
-      <${FieldError} error=${error} locale=${locale} />
-    <//>
-    ${!rates.ready && html`<div class="alert alert-secondary py-2 px-3 small mb-0">${t('rates.missing')}</div>`}
-    ${rates.ready && html`<div class="small text-body-secondary mb-2">${t('rates.total_note')}</div>`}
+      </div>
+    `}
+    <${FieldError} error=${error} locale=${locale} />
   `;
 }

@@ -43,6 +43,7 @@ export default {
   'notfound.body': 'Na tomto odkazu není žádný výlet.',
 
   'items.empty': 'Zatím žádné výdaje.',
+  'items.no_match': 'Žádný výdaj neodpovídá.',
   'day.before_trip': 'Před výletem',
   'items.filter_placeholder': 'filtrovat podle jména nebo štítku',
   'items.paid_by': 'zaplatil/a {name}',
@@ -70,6 +71,8 @@ export default {
   'stay.none': '—',
   'stay.delete_confirm': 'Smazat toto ubytování? Jeho výdaje zůstanou, jen už pod ním nebudou.',
 
+  'map.legend.expense': 'Výdaj',
+  'map.legend.stay': 'Ubytování',
   'map.controls': 'Filtry a výběr',
   'map.empty': 'Žádný výdaj tohoto výletu zatím nemá souřadnice.',
   'map.no_matches': 'Žádný výdaj neodpovídá filtrům.',
@@ -121,6 +124,8 @@ export default {
   'item.location_map_placeholder': 'https://maps.app.goo.gl/…',
   'item.location_lat_placeholder': 'lat',
   'item.location_lon_placeholder': 'lon',
+  'item.more': 'Další údaje',
+  'item.amount_label': 'Částka',
   'item.save': 'Uložit',
   'item.save_another': 'Uložit a přidat další',
   'item.cancel': 'Zrušit',
@@ -138,6 +143,7 @@ export default {
   'balances.title': 'Bilance',
   'balances.spent': 'utraceno {amount}',
   'balances.settle_up': 'Vyrovnání',
+  'balances.all_square': 'Vyrovnáno, nikdo nikomu nic nedluží.',
   'balances.transfers.one': '{n} převod',
   'balances.transfers.few': '{n} převody',
   'balances.transfers.other': '{n} převodů',
@@ -145,7 +151,7 @@ export default {
 
   'wallets.untracked': 'nesledovaná — bez zůstatku',
   'wallets.flow': '{received} vloženo · {sent} vysláno · {spent} utraceno',
-  'wallets.overcharge': 'Utraceno víc, než kdy do této peněženky přišlo.',
+  'wallets.overcharge': 'Z této peněženky odešlo víc, než do ní kdy přišlo.',
   'wallets.no_activity': 'Zatím žádná aktivita.',
   'wallets.empty': 'Zatím žádné peněženky.',
   'wallets.rates': 'Průměrný kurz utracených peněz',
@@ -180,7 +186,7 @@ export default {
   'stats.no_spend': 'V těchto dnech se nic neutratilo.',
 
   'rates.your_rates': 'Vaše kurzy',
-  'rates.scope': '— jen v tomto prohlížeči',
+  'rates.input_label': 'Kurz z {from} na {to}',
   'rates.convert_to': 'Převést na',
   'rates.note': 'Zadáno zde a uloženo v tomto prohlížeči, dokud se výlet nevyrovná. Týká se jen této sekce — bilance, vyrovnání a statistiky jednotlivých měn zůstávají nedotčené. Změna cílové měny vymaže zadané kurzy pro tu předchozí.',
   'rates.settled_rates': 'Dohodnuté kurzy',
@@ -198,6 +204,7 @@ export default {
 
   'action.save': 'Uložit',
   'action.edit': 'Upravit',
+  'action.edit_named': 'Upravit {name}',
   'action.cancel': 'Zrušit',
   'action.add': '+ Přidat',
   'action.delete': 'Smazat',

@@ -1,6 +1,6 @@
 """Tests for components/ItemModal.js: new vs. edit mode, save, delete.
 
-Open modal, type name+amount, pick payer,
+Open modal, type amount+name, pick payer,
 Save -> the POST body is asserted whole, the mock answers 201, the
 re-read GET /items returns the item and the row appears; a row's Edit button -> edit mode,
 clicking the row itself opens nothing,
@@ -12,13 +12,14 @@ and currency.
 import pytest
 from playwright.sync_api import expect
 
-from tests.frontend.conftest import expand_split
+from tests.frontend.conftest import expand_split, open_details
 
 
 def test_save_posts_the_built_body_and_the_row_appears(items_page, new_item_modal, count_requests):
     """Saving posts one full body, city trimmed, wallet following the payer; the row appears."""
     new_item_modal.locator('input[name="name"]').fill("Sushi night")
     new_item_modal.locator('input[name="amount"]').fill("5000")
+    open_details(new_item_modal)
     new_item_modal.locator('input[name="city"]').fill("  Bangkok  ")
     expect(new_item_modal.locator('select[name="wallet_id"]')).to_have_value("1")
     new_item_modal.locator('label[for="pay-2"]').click()
@@ -63,7 +64,7 @@ def test_edit_mode_shows_amber_header_and_delete(open_edit_modal):
 @pytest.mark.parametrize(
     ("row_selector", "body"),
     [
-        pytest.param(".item-row:has-text('Dinner at Messinn')", "span.fw-semibold", id="expense"),
+        pytest.param(".item-row:has-text('Dinner at Messinn')", ".item-name", id="expense"),
         pytest.param(".transfer-row:has-text('20,000 ISK')", "small", id="transfer"),
     ],
 )
@@ -199,6 +200,43 @@ def test_save_and_add_another_keeps_modal_open_and_resets_only_name_and_amount(
     expect(new_item_modal.locator("#pay-3")).to_be_checked()
 
 
+# ---- More details --------------------------------------------------------------
+
+
+def test_new_expense_starts_at_the_amount_with_the_details_folded(new_item_modal):
+    """A new expense puts the cursor in its amount; the defaulted rest is folded and summed up."""
+    expect(new_item_modal.locator('input[name="amount"]')).to_be_focused()
+    expect(new_item_modal.locator("#item-details")).to_be_hidden()
+    expect(new_item_modal.locator('[data-bs-target="#item-details"]')).to_contain_text(
+        "Card · Iceland"
+    )
+
+
+def test_editing_shows_the_details(open_edit_modal):
+    """An edit opens with every field on show, since any of them may be what needs fixing."""
+    modal = open_edit_modal("Dinner at Messinn")
+
+    expect(modal.locator('input[name="city"]')).to_be_visible()
+
+
+def test_a_refused_detail_unfolds_the_section_it_sits_in(new_item_modal, stub):
+    """A 422 on a folded field opens *More details*, so its message is on screen."""
+    refused = {
+        "error": {
+            "code": "validation_error",
+            "params": {},
+            "fields": {"map_url": {"code": "invalid_url", "params": {}}},
+        }
+    }
+    stub("**/api/v1/trips/*/items", lambda request: (422, refused), method="POST")
+    new_item_modal.locator('input[name="amount"]').fill("500")
+    new_item_modal.locator('input[name="name"]').fill("Snacks")
+
+    new_item_modal.get_by_role("button", name="Save", exact=True).click()
+
+    expect(new_item_modal.locator("#item-details .invalid-feedback")).to_be_visible()
+
+
 # ---- Per-item time zone --------------------------------------------------------
 
 
@@ -229,6 +267,7 @@ def test_new_entry_remembers_the_last_zone_picked(items_page, new_item_modal):
     """Saving in another zone makes the next new entry in this trip start there."""
     new_item_modal.locator('input[name="name"]').fill("Ramen")
     new_item_modal.locator('input[name="amount"]').fill("900")
+    open_details(new_item_modal)
     new_item_modal.locator("#item-zone").fill("Asia/Tokyo")
     new_item_modal.get_by_role("button", name="Save", exact=True).click()
     new_item_modal.wait_for(state="hidden")

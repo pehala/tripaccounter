@@ -9,6 +9,8 @@ in the stay's country and city until the user sets them.
 import pytest
 from playwright.sync_api import expect
 
+from tests.frontend.conftest import open_details, rate_input
+
 
 @pytest.fixture
 def stays_page(open_trip):
@@ -117,6 +119,7 @@ def test_stay_date_pickers_are_limited_to_the_trip_dates(stays_page):
 
 def test_picking_a_stay_keeps_a_city_the_user_typed(new_item_modal):
     """A city typed before the stay is picked survives the pick."""
+    open_details(new_item_modal)
     new_item_modal.locator('input[name="city"]').fill("Reykjavík")
 
     new_item_modal.locator("#item-stay").select_option("1")
@@ -189,11 +192,8 @@ def test_stay_total_asks_for_every_rate_before_showing_a_figure(total_section):
 def test_stay_total_sums_the_per_night_figures_at_the_typed_rates(total_section):
     """With every rate typed the card adds one total and per-night line in the target currency."""
     for code, rate in {"EUR": "150", "DKK": "20"}.items():
-        row = total_section.locator(".row").filter(
-            has=total_section.page.locator(".badge", has_text=code)
-        )
-        row.locator("input").fill(rate)
-        row.locator("input").blur()
+        rate_input(total_section.page, code).fill(rate)
+        rate_input(total_section.page, code).blur()
 
     converted = total_section.page.locator(".stay-card .stay-cost-total")
     expect(converted.locator(".stay-amount")).to_have_text("126,000 ISK")
@@ -213,10 +213,7 @@ def test_stay_total_sums_the_per_night_figures_at_the_typed_rates(total_section)
 def test_settled_stay_total_reads_the_stored_rates_read_only(total_section):
     """A settled trip's stay Total converts at the agreed rates, with nothing typed or typeable."""
     for code in ("EUR", "DKK"):
-        row = total_section.locator(".row").filter(
-            has=total_section.page.locator(".badge", has_text=code)
-        )
-        expect(row.locator("input")).to_have_attribute("readonly", "")
+        expect(rate_input(total_section.page, code)).to_have_attribute("readonly", "")
 
     converted = total_section.page.locator(".stay-card .stay-cost-total")
     expect(converted.locator(".stay-amount")).to_have_text("126,000 ISK")

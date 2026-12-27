@@ -1,31 +1,19 @@
 import { html } from '../h.js';
-import { toggleCollapse, showCollapse } from '../collapse.js';
+import { showCollapse } from '../collapse.js';
 
 // Links are plain `<a href="#id">` — the tab is the URL path (Trip.js's `tab`
 // prop), not the hash, so native anchor scrolling, copy-link and open-in-tab
-// all work for free (`scroll-margin-top` in app.css clears the sticky header).
-// Each card's own link also toggles its sub-links via the Collapse API in
-// onClick, since `data-bs-toggle` would swallow the anchor's own scroll.
-// No Bootstrap `.list-group` here: nested inside a `.list-group-item` its
-// border mis-renders past the first collapsed entry.
+// all work for free (`scroll-margin-top` in app.css clears the sticky tabs).
+// A section link also opens its target via the Collapse API in onClick, since
+// `data-bs-toggle` would swallow the anchor's own scroll.
 function NavEntry({ id, label, groups }) {
-  const bodyId = `nav-${id}-body`;
-
   return html`
-    <div class="border rounded mb-2">
-      <a href="#cur-${id}" class="btn w-100 text-start d-flex align-items-center gap-2 px-3 py-2"
-         onClick=${() => toggleCollapse(bodyId)}>
-        <span class="badge text-bg-primary">${label}</span>
-        <i class="bi bi-chevron-down ms-auto"></i>
-      </a>
-      <div class="collapse" id=${bodyId}>
-        <div class="d-flex flex-column border-top py-1">
-          ${groups.map((g) => html`
-            <a key=${g.key} href="#sec-${id}-${g.key}" class="btn text-start ps-4 py-1 small"
-               onClick=${() => showCollapse(`sec-${id}-${g.key}-body`)}>${g.title}</a>
-          `)}
-        </div>
-      </div>
+    <div class="mb-3">
+      <a href="#cur-${id}" class="currency-code d-block py-1 link-body-emphasis text-decoration-none">${label}</a>
+      ${groups.map((g) => html`
+        <a key=${g.key} href="#sec-${id}-${g.key}" class="d-block border-start ps-3 py-1 small text-body-secondary text-decoration-none"
+           onClick=${() => showCollapse(`sec-${id}-${g.key}-body`)}>${g.title}</a>
+      `)}
     </div>
   `;
 }
@@ -45,12 +33,10 @@ export function SideNav({ entries, ariaLabel }) {
 // isn't worth the width it would cost on a narrow screen.
 export function MobilePillNav({ entries }) {
   return html`
-    <div class="d-md-none sticky-top side-nav-mobile mb-2 bg-body-tertiary py-1">
+    <div class="d-md-none side-nav-mobile mb-2 bg-body-tertiary py-1">
       <div class="nav nav-pills flex-row flex-nowrap overflow-x-auto gap-1">
         ${entries.map((entry) => html`
-          <a key=${entry.id} href="#cur-${entry.id}" class="nav-link text-nowrap border-0 bg-transparent">
-            <span class="badge text-bg-primary">${entry.label}</span>
-          </a>
+          <a key=${entry.id} href="#cur-${entry.id}" class="btn btn-sm btn-outline-secondary bg-body text-nowrap">${entry.label}</a>
         `)}
       </div>
     </div>

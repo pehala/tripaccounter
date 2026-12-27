@@ -17,6 +17,7 @@ from tests.frontend.stats.conftest import (
     chart_view,
     drop,
     pick,
+    picker,
     reload,
     rows_of,
     set_chain,
@@ -102,7 +103,7 @@ def test_page_settings_survive_a_reload(stats_page):
 
     reload(stats_page)
 
-    expect(stats_page.locator(".card", has_text="Breakdown")).to_contain_text("Country")
+    expect(picker(stats_page)).to_contain_text("Country")
     expect(stats_page.locator(f"#cur-{EUR_ID}")).to_have_count(1)
     expect(stats_page.locator(f"#breakdown-{EUR_ID} canvas")).to_be_visible()
     expect(stats_page.locator("#stats-from")).to_have_value("2026-09-14")
@@ -110,7 +111,7 @@ def test_page_settings_survive_a_reload(stats_page):
 
 def test_currency_is_not_offered_as_a_dimension(shared_stats_page):
     """Currency is forced on every grouping, so it is never something to pick."""
-    options = shared_stats_page.locator(".card", has_text="Breakdown").locator("option")
+    options = picker(shared_stats_page).locator("option")
     assert "Currency" not in options.all_inner_texts()
 
 

@@ -5,6 +5,7 @@ import { t } from '../../i18n/index.js';
 import { api, attempt } from '../../api.js';
 import { pushFlash } from '../../components/Flash.js';
 import { errText } from '../../components/errText.js';
+import { EditableValue } from '../../components/EditableValue.js';
 import { FieldError } from '../../components/FieldError.js';
 import { AddToggle } from '../../components/AddToggle.js';
 
@@ -39,9 +40,9 @@ function CurrencyRow({ currency, slug, locale, settled }) {
                 <button type="button" class="btn btn-sm btn-primary" onClick=${save}>${t('action.save')}</button>
                 <button type="button" class="btn btn-sm btn-link" onClick=${() => setRenaming(false)}>${t('action.cancel')}</button>
               `
-            : html`<span style="cursor:pointer" onClick=${() => { setDraft(currency.symbol || ''); setRenaming(true); }}> ${currency.symbol}</span>`}
+            : html` <${EditableValue} onClick=${() => { setDraft(currency.symbol || ''); setRenaming(true); }}>${currency.symbol}<//>`}
         </span>
-        <span class="d-flex align-items-center gap-2">
+        <span class="d-flex flex-wrap align-items-center justify-content-end column-gap-2 ms-auto">
           ${currency.is_primary && html`<small class="text-body-secondary">${t('setup.primary')}</small>`}
           <button class="btn btn-sm btn-link link-danger text-decoration-none" type="button"
                   aria-label=${t('action.delete')} disabled=${settled} onClick=${remove}>
@@ -86,10 +87,10 @@ export function CurrenciesSection({ trip, locale }) {
         <form class="card-body d-flex flex-wrap gap-2 align-items-start border-bottom" onSubmit=${add}>
           <div>
             <input class="form-control form-control-sm text-uppercase ${error?.code ? 'is-invalid' : ''}" style="width:6rem" maxlength="3"
-                   placeholder=${t('setup.currency_code_placeholder')} value=${code} onInput=${(e) => setCode(e.target.value)} required autofocus />
+                   placeholder=${t('setup.currency_code_placeholder')} aria-label=${t('setup.currency_code_placeholder')} value=${code} onInput=${(e) => setCode(e.target.value)} required autofocus />
             <${FieldError} error=${error?.code} locale=${locale} />
           </div>
-          <input class="form-control form-control-sm" style="width:10rem" placeholder=${t('setup.currency_symbol_placeholder')}
+          <input class="form-control form-control-sm" style="width:10rem" placeholder=${t('setup.currency_symbol_placeholder')} aria-label=${t('setup.currency_symbol_placeholder')}
                  value=${symbol} onInput=${(e) => setSymbol(e.target.value)} />
           <div class="form-check form-switch mt-1">
             <input class="form-check-input" type="checkbox" id="new-currency-primary" checked=${primary}

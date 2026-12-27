@@ -5,6 +5,7 @@ import { t } from '../../i18n/index.js';
 import { api, attempt } from '../../api.js';
 import { pushFlash } from '../../components/Flash.js';
 import { errText } from '../../components/errText.js';
+import { EditableValue } from '../../components/EditableValue.js';
 import { FieldError } from '../../components/FieldError.js';
 import { AddToggle } from '../../components/AddToggle.js';
 
@@ -42,8 +43,8 @@ function LabelChip({ label, slug, locale }) {
   }
 
   return html`
-    <span class="badge rounded-pill bg-body-secondary ${label.use_count === 0 ? 'text-body-secondary' : 'text-body'} border border-secondary d-inline-flex align-items-center gap-1">
-      <span style="cursor:pointer" onClick=${() => { setDraft(label.name); setRenaming(true); }}>${label.name}</span>
+    <span class="badge rounded-pill bg-body-secondary ${label.use_count === 0 ? 'text-body-secondary' : 'text-body'} fw-normal d-inline-flex align-items-center gap-1">
+      <${EditableValue} onClick=${() => { setDraft(label.name); setRenaming(true); }}>${label.name}<//>
       <small class="text-body-secondary">${label.use_count}</small>
       <button type="button" class="btn-close" style="font-size:.5rem" aria-label=${t('action.remove')} onClick=${remove}></button>
     </span>
@@ -75,7 +76,7 @@ export function LabelsSection({ trip, labels, locale }) {
         <form class="card-body d-flex flex-wrap gap-2 align-items-start border-bottom" onSubmit=${add}>
           <div>
             <input class="form-control form-control-sm ${error ? 'is-invalid' : ''}" style="width:10rem"
-                   placeholder=${t('setup.label_name_placeholder')} value=${name} onInput=${(e) => setName(e.target.value)} required autofocus />
+                   placeholder=${t('setup.label_name_placeholder')} aria-label=${t('setup.label_name_placeholder')} value=${name} onInput=${(e) => setName(e.target.value)} required autofocus />
             <${FieldError} error=${error} locale=${locale} />
           </div>
           <button type="submit" class="btn btn-sm btn-primary">${t('action.save')}</button>
@@ -85,7 +86,7 @@ export function LabelsSection({ trip, labels, locale }) {
       <div class="card-body d-flex flex-wrap gap-1">
         ${labels.map((l) => html`<${LabelChip} key=${l.id} label=${l} slug=${trip.slug} locale=${locale} />`)}
       </div>
-      <div class="card-body pt-0"><small class="text-body-secondary">${t('setup.labels_hint')}</small></div>
+      <div class="card-body py-2"><small class="text-body-secondary">${t('setup.labels_hint')}</small></div>
     </div>
   `;
 }

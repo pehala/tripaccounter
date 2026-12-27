@@ -1,6 +1,6 @@
-/* On top of Bootstrap only. Keep this file under ~80 lines. */
+/* On top of Bootstrap only: what its utilities cannot say. No framework rewrite. */
 :root {
-  --header-h: 6.6rem; /* Trip.js overwrites this once its own header mounts and measures itself */
+  --header-h: 2.8rem; /* Trip.js overwrites this once its sticky tab row mounts and measures itself */
   --z-sticky: 5;       /* sticky bars below page chrome (Bootstrap dropdowns, modals), above content */
   --z-chrome: 1030;    /* clears Bootstrap's own sticky-top header (z-index 1020) */
 }
@@ -10,7 +10,15 @@ body { padding-bottom: 5rem; }
 .av {
   width: 1.35rem; height: 1.35rem; border-radius: 50%;
   display: inline-grid; place-items: center;
-  color: #fff; font-size: .65rem; font-weight: 700; flex: none;
+  background: var(--av-bg); color: #fff; vertical-align: middle;
+  font-size: .65rem; font-style: normal; font-weight: 700; flex: none;
+}
+/* A person's colour is their own choice: black initials wherever white falls under 4.5:1. */
+@supports (color: color(from red xyz x y z)) and (opacity: sign(1)) {
+  .av {
+    --y: max(0, sign(.1833 - y));
+    color: color(from var(--av-bg) xyz calc(var(--y) * .9505) var(--y) calc(var(--y) * 1.089));
+  }
 }
 .av-lg { width: 1.75rem; height: 1.75rem; font-size: .8rem; }
 
@@ -29,7 +37,8 @@ body { padding-bottom: 5rem; }
   border-color: var(--bs-primary); box-shadow: 0 0 0 .25rem rgba(var(--bs-primary-rgb), .25);
 }
 
-.fab { position: fixed; right: 1rem; bottom: 1rem; z-index: var(--z-chrome); box-shadow: 0 .5rem 1.5rem rgba(var(--bs-primary-rgb), .45); }
+/* Centred, because a feed row keeps its amount and its Edit button on the right. */
+.fab { position: fixed; left: 50%; translate: -50%; bottom: 1rem; z-index: var(--z-chrome); box-shadow: 0 .5rem 1.5rem rgba(var(--bs-primary-rgb), .45); }
 @media (min-width: 768px) { .fab { display: none; } }
 
 /* Sits before a view's own sticky-top header in DOM order, so its open dropdown
@@ -37,8 +46,9 @@ body { padding-bottom: 5rem; }
 .shell-bar { position: relative; z-index: var(--z-chrome); }
 
 .side-nav { position: sticky; top: var(--header-h); }
-.side-nav-mobile { z-index: var(--z-sticky); }
-.scroll-anchor { scroll-margin-top: var(--header-h); }
+.side-nav-mobile { position: sticky; top: var(--header-h); z-index: var(--z-sticky); }
+.scroll-anchor { scroll-margin-top: calc(var(--header-h) + .5rem); }
+@media (max-width: 767.98px) { .scroll-anchor { scroll-margin-top: calc(var(--header-h) + 3rem); } }
 
 /* The flex chain the map's height comes out of (display/flex-grow are Bootstrap
    utility classes on the elements themselves): 100dvh has no utility, and a flex
@@ -56,3 +66,53 @@ body:has(.map-page) { padding-bottom: 0; }
 .map-pin-on { fill: var(--bs-danger); fill-opacity: .85; }
 [data-bs-theme="dark"] .map-pin { fill-opacity: .85; stroke: var(--bs-body-color); }
 [data-bs-theme="dark"] .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.95); }
+
+/* One row of sections at every width; the active one is scrolled into view by Trip.js. */
+.trip-tabs { flex-wrap: nowrap; overflow-x: auto; scroll-padding-inline: 2rem; --bs-nav-underline-gap: 1.25rem; }
+.trip-tabs .nav-link { white-space: nowrap; color: var(--bs-secondary-color); }
+.trip-tabs .nav-link:hover, .trip-tabs .nav-link.active { color: var(--bs-emphasis-color); }
+.trip-tabs .nav-link.active { border-bottom-color: var(--bs-primary); }
+
+/* The row fades at whichever end has more tabs. Without scroll timelines it keeps its scrollbar. */
+@property --fade-start { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --fade-end { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@supports (animation-timeline: scroll()) {
+  .trip-tabs {
+    scrollbar-width: none;
+    mask:
+      linear-gradient(black, black) no-clip subtract,
+      linear-gradient(to right, black, transparent) 0 0 / var(--fade-start) 100% no-repeat no-clip,
+      linear-gradient(to right, transparent, black) 100% 0 / var(--fade-end) 100% no-repeat no-clip;
+    animation: fade-start linear both, fade-end linear both;
+    animation-timeline: scroll(self inline);
+    animation-range: 0 2rem, calc(100% - 2rem) 100%;
+  }
+}
+@keyframes fade-start { to { --fade-start: 2rem; } }
+@keyframes fade-end { from { --fade-end: 2rem; } }
+
+.currency-code { font-weight: 600; letter-spacing: .02em; }
+.narrow { max-width: 45rem; }
+.text-uppercase::placeholder { text-transform: none; }
+.map-legend i { font-size: .6rem; }
+
+/* A value that turns into its own input when clicked. */
+.editable { border: 0; padding: .125rem 0; background: none; color: inherit; text-align: start; }
+.editable .bi-pencil { margin-inline-start: .35rem; font-size: .75em; color: var(--bs-secondary-color); }
+
+[data-bs-toggle="collapse"] .bi-chevron-down { transition: rotate .2s; }
+[data-bs-toggle="collapse"]:not(.collapsed) .bi-chevron-down { rotate: 180deg; }
+@media (prefers-reduced-motion: reduce) { [data-bs-toggle="collapse"] .bi-chevron-down { transition: none; } }
+
+/* Bootstrap's outline buttons and text colours that fall under 4.5:1 on our surfaces. */
+.btn-outline-primary { --bs-btn-color: var(--bs-link-hover-color); }
+.btn-outline-secondary { --bs-btn-color: var(--bs-secondary-color); --bs-btn-border-color: var(--bs-border-color); }
+[data-bs-theme="dark"] :is(.text-danger, .link-danger) { color: var(--bs-danger-text-emphasis) !important; }
+[data-bs-theme="dark"] .text-success { color: var(--bs-success-text-emphasis) !important; }
+
+/* Under a finger: controls a finger can hit, and inputs iOS does not zoom into. */
+@media (pointer: coarse) {
+  .btn-sm { --bs-btn-padding-y: .5rem; --bs-btn-padding-x: .75rem; }
+  .form-control-sm, .form-select-sm { padding-block: .45rem; font-size: 1rem; }
+  .icon-link-btn { padding: .5rem; margin: -.5rem; }
+}

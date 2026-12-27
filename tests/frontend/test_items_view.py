@@ -71,7 +71,7 @@ def before_trip_page(serve_items, zero_share_item, open_trip):
 
 def test_one_row_per_item_in_fixture_order(shared_items_page):
     """Items render in the fixture's own order, one row each, across their day groups."""
-    expect(shared_items_page.locator(f"{ROW} span.d-block.fw-semibold")).to_have_text(ITEM_NAMES)
+    expect(shared_items_page.locator(f"{ROW} .item-name")).to_have_text(ITEM_NAMES)
 
 
 @pytest.mark.parametrize(
@@ -83,9 +83,9 @@ def test_one_row_per_item_in_fixture_order(shared_items_page):
             id="fraction-skips-null-share",
         ),
         pytest.param(
-            "Dinner at Messinn",
-            ["P4,600 ISK", "A4,600 ISK", "B4,600 ISK", "E4,600 ISK"],
-            id="whole-grouped",
+            "Guesthouse Vík, 2 nights",
+            ["P27,428.57 ISK", "A27,428.57 ISK", "B27,428.57 ISK", "E13,714.29 ISK"],
+            id="weighted",
         ),
     ],
 )
@@ -94,6 +94,14 @@ def test_owed_chips_show_initial_share_and_currency(shared_items_page, item_name
     row = shared_items_page.locator(ROW, has_text=item_name)
 
     expect(row.locator(".owed span")).to_have_text(chips)
+
+
+def test_a_split_shared_equally_by_everyone_shows_the_share_once(shared_items_page):
+    """Everybody in, equally, shows the one share they all have instead of a chip per person."""
+    row = shared_items_page.locator(ROW, has_text="Dinner at Messinn")
+
+    expect(row.locator(".item-each")).to_have_text("4,600 each")
+    expect(row.locator(".owed")).to_have_count(0)
 
 
 def test_owed_zero_renders_as_a_zero_and_null_share_gets_no_chip(
@@ -110,16 +118,22 @@ def test_owed_zero_renders_as_a_zero_and_null_share_gets_no_chip(
 @pytest.mark.parametrize(
     ("item_name", "meta"),
     [
-        pytest.param("Dinner at Messinn", r"^🇮🇸 Iceland · Reykjavík · \d", id="with-city"),
-        pytest.param("Fuel — N1 Selfoss", r"^🇮🇸 Iceland · \d", id="no-city"),
-        pytest.param("Layover lunch", r"^🇩🇰 Denmark · \d", id="other-country"),
+        pytest.param(
+            "Dinner at Messinn", r"Petr paid · Cash · 19:30 · 🇮🇸\sReykjavík$", id="with-city"
+        ),
+        pytest.param("Fuel — N1 Selfoss", r"Bob paid · 11:05 · 🇮🇸\sIceland$", id="no-city"),
+        pytest.param(
+            "Layover lunch",
+            r"Ann paid · Envelope · 14:40 Europe/Copenhagen · 🇩🇰\sDenmark$",
+            id="other-country",
+        ),
     ],
 )
-def test_item_row_meta_line_is_flag_country_city_then_time(shared_items_page, item_name, meta):
-    """A row reads flag and country, then its city if it has one, then the time."""
+def test_item_row_meta_line_is_payer_time_then_place(shared_items_page, item_name, meta):
+    """A row reads who paid and when, then its city, or its country when it has no city."""
     row = shared_items_page.locator(ROW, has_text=item_name)
 
-    expect(row.locator("small").first).to_have_text(re.compile(meta))
+    expect(row.locator(".item-meta")).to_have_text(re.compile(meta))
 
 
 def test_labels_render_as_badges(shared_items_page):
@@ -140,6 +154,14 @@ def test_empty_trip_shows_empty_state_and_fab(items_page):
 def test_day_separators_show_one_total_chip_per_currency_rounded_up(shared_items_page):
     """Each day separator renders `items.day_totals` as one chip per currency, whole units."""
     expect(shared_items_page.locator(".day-sep .num span")).to_have_text(DAY_TOTAL_CHIPS)
+
+
+def test_a_filter_that_matches_nothing_says_so(items_page):
+    """A needle nothing matches reads as no match, not as a trip without expenses."""
+    items_page.get_by_placeholder("filter by name or label").fill("nowhere")
+
+    expect(items_page.get_by_text("No expense matches.")).to_be_visible()
+    expect(items_page.get_by_text("No expenses yet.")).to_have_count(0)
 
 
 def test_day_totals_hidden_while_filtering(items_page):
@@ -209,20 +231,20 @@ def test_item_row_hides_wallet_name_when_it_is_the_payers_default(shared_items_p
 
 
 def test_map_link_targets_the_map_url_in_a_new_tab(shared_items_page):
-    """The link reads "Google Maps" and targets the item's map_url in a new tab."""
+    """The pin icon is named "Google Maps" and targets the item's map_url in a new tab."""
     link = shared_items_page.locator(ROW, has_text="Dinner at Messinn").get_by_role("link")
 
-    expect(link).to_have_text("Google Maps")
+    expect(link).to_have_accessible_name("Google Maps")
     expect(link).to_have_attribute("href", "https://maps.example.test/messinn")
     expect(link).to_have_attribute("target", "_blank")
     expect(link).to_have_attribute("rel", "noopener noreferrer")
 
 
 def test_map_link_without_a_map_url_is_built_from_the_coordinates(shared_items_page):
-    """An item with only coordinates still gets the same link text, opening a new tab with them."""
+    """An item with only coordinates still gets the same link, opening a new tab with them."""
     link = shared_items_page.locator(ROW, has_text="Fuel").get_by_role("link")
 
-    expect(link).to_have_text("Google Maps")
+    expect(link).to_have_accessible_name("Google Maps")
     expect(link).to_have_attribute("href", re.compile(r"63\.93330,-20\.99000"))
     expect(link).to_have_attribute("target", "_blank")
 

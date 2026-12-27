@@ -2,7 +2,8 @@ import { useEffect, useState } from 'preact/hooks';
 import { html } from '../h.js';
 import { api } from '../api.js';
 import { t, getLocale } from '../i18n/index.js';
-import { dateRange } from '../fmt.js';
+import { dateRangeWithYear } from '../fmt.js';
+import { SettledBadge } from '../components/SettledBadge.js';
 import { Loading } from '../components/Loading.js';
 
 export function TripList() {
@@ -26,9 +27,10 @@ export function TripList() {
         <div class="list-group shadow-sm">
           ${trips.map((trip) => html`
             <a key=${trip.id} class="list-group-item list-group-item-action" href="/t/${trip.slug}">
-              <span class="d-block fw-semibold">${trip.name}</span>
+              <span class="d-flex flex-wrap align-items-center gap-2 fw-semibold text-body">${trip.name}
+                ${trip.settled_at && html`<${SettledBadge} settlement=${trip} locale=${getLocale()} />`}</span>
               <small class="text-body-secondary">
-                ${[dateRange(trip.start_date, trip.end_date, getLocale()), trip.timezone, t('header.people', { n: trip.people_count })]
+                ${[dateRangeWithYear(trip.start_date, trip.end_date, getLocale()), trip.timezone, t('header.people', { n: trip.people_count })]
                   .filter(Boolean).join(' · ')}
               </small>
             </a>

@@ -25,12 +25,14 @@ export function Setup() {
   const trip = store.trip;
 
   return html`
-    <${PeopleSection} trip=${trip} locale=${locale} />
-    <${WalletsSection} trip=${trip} locale=${locale} />
-    <${CurrenciesSection} trip=${trip} locale=${locale} />
-    <${CountriesSection} trip=${trip} locale=${locale} />
-    <${LabelsSection} trip=${trip} labels=${store.labels} locale=${locale} />
-    <${TripSection} trip=${trip} locale=${locale} />
-    <${InstallSection} />
+    <div class="narrow">
+      <${PeopleSection} trip=${trip} locale=${locale} />
+      <${WalletsSection} trip=${trip} locale=${locale} />
+      <${CurrenciesSection} trip=${trip} locale=${locale} />
+      <${CountriesSection} trip=${trip} locale=${locale} />
+      <${LabelsSection} trip=${trip} labels=${store.labels} locale=${locale} />
+      <${TripSection} trip=${trip} locale=${locale} />
+      <${InstallSection} />
+    </div>
   `;
 }

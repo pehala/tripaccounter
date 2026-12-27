@@ -62,8 +62,27 @@ def test_one_card_per_trip_from_the_trip_list(page, mockserver):
     cards = page.locator(".list-group-item-action")
     expect(cards).to_have_count(1)
     expect(cards.first).to_contain_text("Iceland 2026")
-    expect(cards.first).to_contain_text("12–21 Sep")
+    expect(cards.first).to_contain_text("12–21 Sep 2026")
     expect(cards.first).to_contain_text("4 people")
+
+
+def test_a_settled_trip_is_marked_in_the_list(stub, fixture_data, page, mockserver):
+    """A trip with `settled_at` carries the settled badge; the fixture's open one does not."""
+    open_trip = fixture_data["trips"]["trips"][0]
+    settled = {
+        **open_trip,
+        "id": 9,
+        "slug": "faroe-2025",
+        "name": "Faroe 2025",
+        "settled_at": "2025-06-10T18:00:00Z",
+    }
+    stub("**/api/v1/trips", lambda request: (200, {"trips": [open_trip, settled]}), method="GET")
+
+    page.goto(f"{mockserver}/")
+
+    cards = page.locator(".list-group-item-action")
+    expect(cards.nth(1).locator(".settled-badge")).to_have_text("Settled on 10 Jun 2025")
+    expect(cards.nth(0).locator(".settled-badge")).to_have_count(0)
 
 
 def test_empty_trip_list_shows_the_empty_state(no_trips, page, mockserver):

@@ -94,6 +94,25 @@ def test_settings_menu_omits_the_build_when_the_call_cannot_be_answered(
     assert errors == []
 
 
+@pytest.mark.parametrize(
+    ("stored", "expected", "bar"),
+    [
+        pytest.param(None, "dark", "#212529", id="follows-the-system"),
+        pytest.param("light", "light", "#ffffff", id="stored-choice-wins"),
+    ],
+)
+def test_theme_follows_the_system_until_one_is_picked(page, mockserver, stored, expected, bar):
+    """A dark system darkens the page and its status bar, unless the menu's choice is light."""
+    page.emulate_media(color_scheme="dark")
+    if stored:
+        page.add_init_script(f"window.localStorage.setItem('theme', '{stored}')")
+
+    page.goto(mockserver)
+
+    expect(page.locator("html")).to_have_attribute("data-bs-theme", expected)
+    expect(page.locator("meta[name=theme-color]")).to_have_attribute("content", bar)
+
+
 def test_status_bar_colour_follows_the_theme(page, mockserver):
     """An installed app's status bar turns dark with the page, and is dark again after a reload."""
     bar = page.locator("meta[name=theme-color]")

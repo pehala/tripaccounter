@@ -41,7 +41,7 @@ def rows_of(page, currency_id):
 
 def picker(page):
     """Return the breakdown picker card."""
-    return page.locator(".card", has_text="Breakdown")
+    return page.get_by_role("group", name="Breakdown")
 
 
 def pick(page, dimension):

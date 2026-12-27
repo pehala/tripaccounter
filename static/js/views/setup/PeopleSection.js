@@ -6,6 +6,7 @@ import { api, attempt } from '../../api.js';
 import { pushFlash } from '../../components/Flash.js';
 import { Avatar } from '../../components/Avatar.js';
 import { errText } from '../../components/errText.js';
+import { EditableValue } from '../../components/EditableValue.js';
 import { FieldError } from '../../components/FieldError.js';
 import { AddToggle } from '../../components/AddToggle.js';
 
@@ -39,7 +40,7 @@ function PersonRow({ person, slug, locale }) {
 
   return html`
     <li class="list-group-item">
-      <div class="d-flex justify-content-between align-items-center">
+      <div class="d-flex flex-wrap justify-content-between align-items-center column-gap-2">
         ${renaming
           ? html`
               <span class="d-inline-flex gap-1 align-items-center flex-grow-1">
@@ -50,12 +51,12 @@ function PersonRow({ person, slug, locale }) {
               </span>
             `
           : html`
-              <span class="${person.active ? '' : 'opacity-50'}" style="cursor:pointer" onClick=${() => { setDraft(person.name); setRenaming(true); }}>
+              <${EditableValue} cls=${person.active ? '' : 'opacity-50'} onClick=${() => { setDraft(person.name); setRenaming(true); }}>
                 <${Avatar} person=${person} size="lg" /> ${person.name}
                 ${!person.active && html`<small class="text-body-secondary"> — ${t('setup.inactive')}</small>`}
-              </span>
+              <//>
             `}
-        <span class="d-flex align-items-center gap-2">
+        <span class="d-flex flex-wrap align-items-center justify-content-end column-gap-2 ms-auto">
           <small class="text-body-secondary">${t('setup.share', { weight: person.default_weight })}</small>
           <button class="btn btn-sm btn-link text-decoration-none" type="button" onClick=${toggleActive}>
             ${person.active ? t('action.deactivate') : t('action.activate')}</button>
@@ -101,10 +102,10 @@ export function PeopleSection({ trip, locale }) {
         <form class="card-body d-flex flex-wrap gap-2 align-items-start border-bottom" onSubmit=${add}>
           <div>
             <input class="form-control form-control-sm ${error?.name ? 'is-invalid' : ''}" style="width:10rem"
-                   placeholder=${t('setup.person_name_placeholder')} value=${name} onInput=${(e) => setName(e.target.value)} required autofocus />
+                   placeholder=${t('setup.person_name_placeholder')} aria-label=${t('setup.person_name_placeholder')} value=${name} onInput=${(e) => setName(e.target.value)} required autofocus />
             <${FieldError} error=${error?.name} locale=${locale} />
           </div>
-          <input class="form-control form-control-sm" style="width:10rem" placeholder=${t('setup.person_weight_placeholder')}
+          <input class="form-control form-control-sm" style="width:10rem" placeholder=${t('setup.person_weight_placeholder')} aria-label=${t('setup.person_weight_placeholder')}
                  value=${weight} onInput=${(e) => setWeight(e.target.value)} />
           <button type="submit" class="btn btn-sm btn-primary">${t('action.save')}</button>
           <button type="button" class="btn btn-sm btn-link" onClick=${() => setAdding(false)}>${t('action.cancel')}</button>
