@@ -25,23 +25,31 @@ const TABS = [
 
 export function Trip({ slug, tab }) {
   const store = useStore();
-  const headerRef = useRef(null);
+  const navRef = useRef(null);
+  const tabsRef = useRef(null);
 
   useEffect(() => {
     if (store.slug !== slug) load(slug);
   }, [slug]);
 
-  // The day separator sticks just below the header; the header's own height
-  // varies with content (flags, currencies, locale), so track it instead of
-  // guessing a fixed offset.
+  // Only the tab row sticks; the title above it scrolls away. The day separator and
+  // the pill row stick just below it, so its height is tracked instead of guessed.
   useEffect(() => {
-    if (!headerRef.current) return;
+    if (!navRef.current) return;
     const observer = new ResizeObserver(([entry]) => {
       document.documentElement.style.setProperty('--header-h', `${entry.target.offsetHeight}px`);
     });
-    observer.observe(headerRef.current);
+    observer.observe(navRef.current);
     return () => observer.disconnect();
   }, [store.trip]);
+
+  // The tabs scroll sideways on a phone, so the current one is brought into the row.
+  // Moving the row's own scrollLeft leaves the page where it is.
+  useEffect(() => {
+    const row = tabsRef.current;
+    const active = row?.querySelector('.active');
+    if (active) row.scrollLeft = active.offsetLeft - (row.clientWidth - active.offsetWidth) / 2;
+  }, [store.trip, tab]);
 
   if (store.slug !== slug || !store.trip) {
     if (store.error?.status === 404) {
@@ -67,27 +75,27 @@ export function Trip({ slug, tab }) {
 
   return html`
     <${Flash} />
-    <header class="bg-body border-bottom sticky-top" ref=${headerRef}>
-      <div class="container">
-        <div class="d-flex align-items-baseline gap-2 flex-wrap pt-3">
-          <h1 class="h5 mb-0">${trip.name}</h1>
-          <small class="text-body-secondary">${subtitle}</small>
-        </div>
-        <!-- Links doing real page loads, not ARIA tabs: aria-current marks the one
-             we are on, which is what a screen reader wants from a nav. -->
-        <nav class="mt-2" aria-label=${t('nav.sections')}>
-          <ul class="nav nav-tabs border-0">
-            ${TABS.map(([key, labelKey]) => html`
-              <li key=${key} class="nav-item">
-                <a class="nav-link ${key === tab ? 'active' : ''}"
-                   aria-current=${key === tab ? 'page' : null}
-                   href="/t/${slug}/${key}">${t(labelKey)}</a>
-              </li>
-            `)}
-          </ul>
-        </nav>
+    <header class="bg-body">
+      <div class="container d-flex align-items-baseline column-gap-2 flex-wrap pt-3 pb-1">
+        <h1 class="h5 mb-0">${trip.name}</h1>
+        <small class="text-body-secondary">${subtitle}</small>
       </div>
     </header>
+    <!-- Links doing real page loads, not ARIA tabs: aria-current marks the one
+         we are on, which is what a screen reader wants from a nav. -->
+    <nav class="bg-body border-bottom sticky-top" ref=${navRef} aria-label=${t('nav.sections')}>
+      <div class="container">
+        <ul class="nav nav-underline trip-tabs position-relative" ref=${tabsRef}>
+          ${TABS.map(([key, labelKey]) => html`
+            <li key=${key} class="nav-item">
+              <a class="nav-link ${key === tab ? 'active' : ''}"
+                 aria-current=${key === tab ? 'page' : null}
+                 href="/t/${slug}/${key}">${t(labelKey)}</a>
+            </li>
+          `)}
+        </ul>
+      </div>
+    </nav>
 
     <main class="container py-3 d-flex flex-column flex-grow-1">
       ${tab === 'items' && html`<${Items} />`}

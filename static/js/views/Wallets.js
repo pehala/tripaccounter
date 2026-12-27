@@ -28,17 +28,23 @@ function RatesFooter({ rows, locale }) {
   `;
 }
 
+// Untracked wallets keep no balance, so all of a person's share one line.
+function UntrackedLine({ wallets }) {
+  return html`
+    <small class="text-body-secondary">${wallets.map((w) => w.name).join(', ')} · ${t('wallets.untracked')}</small>
+  `;
+}
+
 function WalletRow({ wallet, locale }) {
   return html`
     <li class="list-group-item">
       <div class="d-flex justify-content-between align-items-center">
         <span>${wallet.name}</span>
-        ${!wallet.tracked && html`<small class="text-body-secondary">${t('wallets.untracked')}</small>`}
       </div>
-      ${wallet.tracked && wallet.balances.length === 0 && html`
+      ${wallet.balances.length === 0 && html`
         <small class="text-body-secondary">${t('wallets.no_activity')}</small>
       `}
-      ${wallet.tracked && wallet.balances.map((b) => {
+      ${wallet.balances.map((b) => {
         const overcharged = b.balance < 0;
         return html`
           <div key=${b.currency_id} class="d-flex align-items-center gap-2 mt-1">
@@ -49,7 +55,7 @@ function WalletRow({ wallet, locale }) {
                 spent: `${money(b.spent, locale)} ${b.currency_code}`,
               })}
             </small>
-            <span class="num fw-semibold text-end ${overcharged ? 'text-danger' : ''}">
+            <span class="num fw-semibold text-end text-nowrap ${overcharged ? 'text-danger' : ''}">
               ${overcharged && html`<i class="bi bi-exclamation-triangle-fill me-1"></i>`}
               ${money(b.balance, locale)} ${b.currency_code}
             </span>
@@ -80,19 +86,35 @@ export function Wallets() {
 
   if (store.wallets.length === 0) return html`<p class="text-body-secondary">${t('wallets.empty')}</p>`;
 
+  const owners = store.trip.people
+    .filter((person) => byPerson.has(person.id))
+    .map((person) => {
+      const wallets = byPerson.get(person.id);
+      return { person, tracked: wallets.filter((w) => w.tracked), untracked: wallets.filter((w) => !w.tracked) };
+    });
+  const withBalance = owners.filter(({ tracked }) => tracked.length > 0);
+  const without = owners.filter(({ tracked }) => tracked.length === 0);
+
   return html`
-    ${store.trip.people.map((person) => {
-      const wallets = byPerson.get(person.id) || [];
-      if (wallets.length === 0) return null;
-      return html`
-        <div key=${person.id} class="card shadow-sm mb-3">
-          <div class="card-header fw-semibold"><${Avatar} person=${person} /> ${person.name}</div>
-          <ul class="list-group list-group-flush">
-            ${wallets.map((w) => html`<${WalletRow} key=${w.id} wallet=${w} locale=${locale} />`)}
-          </ul>
-          <${RatesFooter} rows=${store.exchangeRates.filter((row) => row.person_id === person.id)} locale=${locale} />
-        </div>
-      `;
-    })}
+    ${withBalance.map(({ person, tracked, untracked }) => html`
+      <div key=${person.id} class="card shadow-sm mb-3 wallet-owner">
+        <div class="card-header fw-semibold"><${Avatar} person=${person} /> ${person.name}</div>
+        <ul class="list-group list-group-flush">
+          ${tracked.map((w) => html`<${WalletRow} key=${w.id} wallet=${w} locale=${locale} />`)}
+          ${untracked.length > 0 && html`<li class="list-group-item"><${UntrackedLine} wallets=${untracked} /></li>`}
+        </ul>
+        <${RatesFooter} rows=${store.exchangeRates.filter((row) => row.person_id === person.id)} locale=${locale} />
+      </div>
+    `)}
+    ${without.length > 0 && html`
+      <ul class="list-group shadow-sm">
+        ${without.map(({ person, untracked }) => html`
+          <li key=${person.id} class="list-group-item d-flex flex-wrap align-items-center justify-content-between column-gap-3 wallet-owner">
+            <span><${Avatar} person=${person} /> ${person.name}</span>
+            <${UntrackedLine} wallets=${untracked} />
+          </li>
+        `)}
+      </ul>
+    `}
   `;
 }

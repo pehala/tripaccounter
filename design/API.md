@@ -178,7 +178,8 @@ The schema says a field exists and what type it is. This section says what it
 The trip is the aggregate: its people, currencies and countries are part of it and
 come embedded, in roster order. They are also addressable on their own for writes
 and for clients that want one list. The trip list replaces those embedded lists with
-`people_count` and `item_count`, and orders by `end_date` descending — the trip that
+`people_count` and `item_count`, adds `settled_at` (when the trip was settled, `null` while
+it is open), and orders by `end_date` descending — the trip that
 ended most recently first; a trip with no `end_date` sorts after every dated one,
 newest created first among themselves.
 

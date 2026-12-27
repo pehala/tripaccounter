@@ -42,6 +42,7 @@ export default {
   'notfound.body': "There's no trip at this link.",
 
   'items.empty': 'No expenses yet.',
+  'items.no_match': 'No expense matches.',
   'day.before_trip': 'Before the trip',
   'items.filter_placeholder': 'filter by name or label',
   'items.paid_by': '{name} paid',
@@ -68,6 +69,8 @@ export default {
   'stay.none': '—',
   'stay.delete_confirm': 'Delete this accommodation? Its expenses stay, no longer grouped under it.',
 
+  'map.legend.expense': 'Expense',
+  'map.legend.stay': 'Accommodation',
   'map.controls': 'Filters and selection',
   'map.empty': 'No expense on this trip has coordinates yet.',
   'map.no_matches': 'No expense matches these filters.',
@@ -117,6 +120,8 @@ export default {
   'item.location_map_placeholder': 'https://maps.app.goo.gl/…',
   'item.location_lat_placeholder': 'lat',
   'item.location_lon_placeholder': 'lon',
+  'item.more': 'More details',
+  'item.amount_label': 'Amount',
   'item.save': 'Save',
   'item.save_another': 'Save & add another',
   'item.cancel': 'Cancel',
@@ -134,13 +139,14 @@ export default {
   'balances.title': 'Balance',
   'balances.spent': '{amount} spent',
   'balances.settle_up': 'Settle up',
+  'balances.all_square': 'All square, nobody owes anything.',
   'balances.transfers.one': '{n} transfer',
   'balances.transfers.other': '{n} transfers',
   'balances.note': 'Fewest possible transfers, settled once when the trip is over. Pay in whatever currency you agree on at whatever rate you agree on — the app never converts anything. A handover between two people’s own wallets counts here; a transfer within one person’s wallets does not.',
 
   'wallets.untracked': 'untracked — no balance kept',
   'wallets.flow': '{received} in · {sent} out · {spent} spent',
-  'wallets.overcharge': 'Spent more than this wallet ever received.',
+  'wallets.overcharge': 'More went out of this wallet than ever came in.',
   'wallets.no_activity': 'No activity yet.',
   'wallets.empty': 'No wallets yet.',
   'wallets.rates': 'Average exchange rate of what was spent',
@@ -175,7 +181,7 @@ export default {
   'stats.no_spend': 'Nothing was spent in these dates.',
 
   'rates.your_rates': 'Your rates',
-  'rates.scope': '— this browser only',
+  'rates.input_label': 'Rate from {from} to {to}',
   'rates.convert_to': 'Convert to',
   'rates.note': "Typed here and kept in this browser until the trip is settled. Affects this section only — balances, settle-up and each currency's own stats stay untouched. Changing the target currency clears any rates you've typed for the previous one.",
   'rates.settled_rates': 'Settled rates',
@@ -193,6 +199,7 @@ export default {
 
   'action.save': 'Save',
   'action.edit': 'Edit',
+  'action.edit_named': 'Edit {name}',
   'action.cancel': 'Cancel',
   'action.add': '+ Add',
   'action.delete': 'Delete',

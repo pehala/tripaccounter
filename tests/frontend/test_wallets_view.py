@@ -1,4 +1,4 @@
-"""Tests for views/Wallets.js: one card per person, tracked wallet balances, overcharge.
+"""Tests for views/Wallets.js: per-person balances, untracked wallets, overcharge.
 
 Every wallet's tracked/untracked text, one row per `balances[]` entry (received ·
 sent · spent, balance right-aligned), and `.text-danger` plus the overcharge
@@ -6,13 +6,22 @@ sentence on a negative balance - not on a positive one. A person's card ends in
 their average exchange rates, one line per pair.
 """
 
+import re
+
 from playwright.sync_api import expect
 
 
-def test_one_card_per_person_with_wallets(shared_wallets_page):
-    """Each of the four people gets their own card, named after them."""
-    for name in ("Petr", "Ann", "Bob", "Eva"):
-        expect(shared_wallets_page.locator(".card-header", has_text=name)).to_have_count(1)
+def test_every_person_appears_once_and_only_a_tracked_wallet_earns_a_card(shared_wallets_page):
+    """Petr and Ann track a wallet and get a card; Bob and Eva, who track none, get a line."""
+    owners = shared_wallets_page.locator(".wallet-owner")
+
+    expect(owners).to_have_count(4)
+    expect(shared_wallets_page.locator(".card-header")).to_have_text(
+        [re.compile("Petr"), re.compile("Ann")]
+    )
+    expect(shared_wallets_page.locator("li.wallet-owner")).to_have_text(
+        [re.compile("Bob.*Card · untracked"), re.compile("Eva.*Card · untracked")]
+    )
 
 
 def test_untracked_wallet_shows_no_figures(shared_wallets_page):
@@ -26,7 +35,7 @@ def test_overcharged_wallet_is_flagged_and_the_healthy_one_is_not(shared_wallets
     """Ann's Envelope (spent more than it ever received) is flagged; Petr's Cash ISK row is not."""
     envelope_row = shared_wallets_page.locator("li.list-group-item").filter(has_text="Envelope")
     expect(envelope_row.locator(".text-danger").first).to_be_visible()
-    expect(envelope_row).to_contain_text("Spent more than this wallet ever received.")
+    expect(envelope_row).to_contain_text("More went out of this wallet than ever came in.")
 
     cash_row = shared_wallets_page.locator("li.list-group-item").filter(has_text="Cash")
     isk_line = cash_row.locator("div", has_text="ISK").first

@@ -6,6 +6,7 @@ import { dateRange } from '../../fmt.js';
 import { api, attempt } from '../../api.js';
 import { pushFlash } from '../../components/Flash.js';
 import { errText } from '../../components/errText.js';
+import { EditableValue } from '../../components/EditableValue.js';
 import { FieldError } from '../../components/FieldError.js';
 import { TimezoneSelect } from '../../components/TimezoneSelect.js';
 import { SettledBadge } from '../../components/SettledBadge.js';
@@ -52,42 +53,42 @@ export function TripSection({ trip, locale }) {
       <div class="card-header fw-semibold">${t('setup.trip')} ${trip.archived && html`<span class="badge text-bg-secondary">${t('setup.archived_badge')}</span>`}</div>
       <ul class="list-group list-group-flush">
         <li class="list-group-item">
-          <div class="d-flex justify-content-between align-items-center">
+          <div class="d-flex flex-wrap justify-content-between align-items-center column-gap-2">
             <span>${t('setup.name_label')}</span>
             ${field === 'name'
               ? html`
-                  <span class="d-inline-flex gap-1 align-items-center">
+                  <span class="d-inline-flex flex-wrap gap-1 align-items-center">
                     <input class="form-control form-control-sm ${error ? 'is-invalid' : ''}" value=${draft}
                            onInput=${(e) => setDraft(e.target.value)} autofocus />
                     <button type="button" class="btn btn-sm btn-primary" onClick=${save}>${t('action.save')}</button>
                     <button type="button" class="btn btn-sm btn-link" onClick=${() => setField(null)}>${t('action.cancel')}</button>
                   </span>
                 `
-              : html`<span style="cursor:pointer" onClick=${() => start('name', trip.name)}>${trip.name}</span>`}
+              : html`<${EditableValue} cls="text-end" onClick=${() => start('name', trip.name)}>${trip.name}<//>`}
           </div>
           ${field === 'name' && html`<${FieldError} error=${error} locale=${locale} />`}
         </li>
         <li class="list-group-item">
-          <div class="d-flex justify-content-between align-items-center">
+          <div class="d-flex flex-wrap justify-content-between align-items-center column-gap-2">
             <span>${t('setup.note_label')}</span>
             ${field === 'note'
               ? html`
-                  <span class="d-inline-flex gap-1 align-items-center">
+                  <span class="d-inline-flex flex-wrap gap-1 align-items-center">
                     <input class="form-control form-control-sm" value=${draft} placeholder=${t('setup.note_placeholder')}
                            onInput=${(e) => setDraft(e.target.value)} autofocus />
                     <button type="button" class="btn btn-sm btn-primary" onClick=${save}>${t('action.save')}</button>
                     <button type="button" class="btn btn-sm btn-link" onClick=${() => setField(null)}>${t('action.cancel')}</button>
                   </span>
                 `
-              : html`<span class="text-body-secondary" style="cursor:pointer" onClick=${() => start('note', trip.note)}>${trip.note || t('setup.note_placeholder')}</span>`}
+              : html`<${EditableValue} cls="text-end text-body-secondary" onClick=${() => start('note', trip.note)}>${trip.note || t('setup.note_placeholder')}<//>`}
           </div>
         </li>
         <li class="list-group-item">
-          <div class="d-flex justify-content-between align-items-center">
+          <div class="d-flex flex-wrap justify-content-between align-items-center column-gap-2">
             <span>${t('setup.dates_label')}</span>
             ${field === 'dates'
               ? html`
-                  <span class="d-inline-flex gap-1 align-items-center">
+                  <span class="d-inline-flex flex-wrap gap-1 align-items-center">
                     <input type="date" class="form-control form-control-sm" value=${draftStart}
                            onInput=${(e) => setDraftStart(e.target.value)} autofocus />
                     <input type="date" class="form-control form-control-sm" value=${draftEnd}
@@ -96,22 +97,22 @@ export function TripSection({ trip, locale }) {
                     <button type="button" class="btn btn-sm btn-link" onClick=${() => setField(null)}>${t('action.cancel')}</button>
                   </span>
                 `
-              : html`<span class="text-body-secondary" style="cursor:pointer" onClick=${startDates}>${dateRange(trip.start_date, trip.end_date, locale) || t('setup.dates_placeholder')}</span>`}
+              : html`<${EditableValue} cls="text-end text-body-secondary" onClick=${startDates}>${dateRange(trip.start_date, trip.end_date, locale) || t('setup.dates_placeholder')}<//>`}
           </div>
           ${field === 'dates' && html`<${FieldError} error=${error} locale=${locale} />`}
         </li>
         <li class="list-group-item">
-          <div class="d-flex justify-content-between align-items-center">
+          <div class="d-flex flex-wrap justify-content-between align-items-center column-gap-2">
             <span>${t('setup.timezone_label')}</span>
             ${field === 'timezone'
               ? html`
-                  <span class="d-inline-flex gap-1 align-items-center">
+                  <span class="d-inline-flex flex-wrap gap-1 align-items-center">
                     <${TimezoneSelect} small id="setup-timezone" value=${draft} onChange=${setDraft} />
                     <button type="button" class="btn btn-sm btn-primary" onClick=${save}>${t('action.save')}</button>
                     <button type="button" class="btn btn-sm btn-link" onClick=${() => setField(null)}>${t('action.cancel')}</button>
                   </span>
                 `
-              : html`<span style="cursor:pointer" onClick=${() => start('timezone', trip.timezone)}>${trip.timezone}</span>`}
+              : html`<${EditableValue} cls="text-end" onClick=${() => start('timezone', trip.timezone)}>${trip.timezone}<//>`}
           </div>
           ${field === 'timezone' && html`<${FieldError} error=${error} locale=${locale} />`}
         </li>
@@ -121,8 +122,8 @@ export function TripSection({ trip, locale }) {
         <li class="list-group-item d-flex justify-content-between">
           <span>${t('setup.export')}</span>
           <span>
-            <a href="/api/v1/trips/${trip.slug}/export?format=csv">${t('setup.export_csv')}</a> ·
-            <a href="/api/v1/trips/${trip.slug}/export?format=json">${t('setup.export_json')}</a>
+            <a href="/api/v1/trips/${trip.slug}/export?format=csv">${t('setup.export_csv')}</a>
+            <a class="ms-3" href="/api/v1/trips/${trip.slug}/export?format=json">${t('setup.export_json')}</a>
           </span>
         </li>
         ${(trip.settlement || !trip.archived) && html`

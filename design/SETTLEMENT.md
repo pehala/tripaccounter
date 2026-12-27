@@ -162,19 +162,20 @@ onRateChange}`:
   viewer's locale and sends it as a canonical decimal string, as every money input
   is sent today.
 
-**`TotalRatesPanel`** in `components/` — wraps `RatesForm` and the two alerts that
-both pages render today. Balances and Statistics each render it and keep only their
+**`TotalRatesPanel`** in `components/` — `RatesForm` inside a collapsible section
+whose header says when a rate is missing, with the settle and unlock controls below it. Balances and Statistics each render it and keep only their
 own combining step (`combineGroup`/`combineSuggestions` and `combineRows`).
 
 - **Unsettled.** The form is editable. Once `settleable` — `ready`, with every rate
   inside the server's rate grammar — a **Fix rates & settle** button opens a
   confirmation, sends `PUT`, and reloads the trip.
-- **Settled.** The form shows the stored target and rates read-only, with a *Settled
-  on {date}* badge and an **Unlock** button. Unlock opens a confirmation, sends
+- **Settled.** The form shows the stored target and rates read-only, with an
+  **Unlock** button; the Total's heading carries a *Settled on {date}* badge. Unlock opens a confirmation, sends
   `DELETE`, and reloads the trip.
 
 **Elsewhere on a settled trip:**
 
+- **Trip list.** A settled trip carries the badge, from the summary's `settled_at`.
 - **Per-currency balance blocks.** They carry the same badge.
 - **`ItemModal`, items.** The amount, currency, payer and split controls are
   disabled with a hint, and Delete is hidden.

@@ -19,7 +19,7 @@ export function DayGroup({ date, beforeTrip, entries, totals, trip, locale, onSe
     <div class="day-sep d-flex align-items-center gap-2 bg-body-tertiary py-1">
       <small class="text-body-secondary text-uppercase fw-semibold">${label}</small>
       <hr class="flex-grow-1 my-0 opacity-25" />
-      <small class="num text-body-secondary text-nowrap">
+      <small class="num text-body-secondary fw-semibold text-nowrap">
         ${(totals || []).map((ct) => html`<span key=${ct.currency_id} class="ms-2">${money(Math.ceil(ct.amount), locale)} ${ct.currency_code}</span>`)}
       </small>
     </div>

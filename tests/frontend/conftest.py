@@ -375,14 +375,29 @@ def shared_wallets_page(shared_trip):
 RATES_NEEDED = "Add a rate for every currency to see the total."
 
 
+def rate_row(page, currency_code):
+    """Locate the rate form's row for one non-target currency, whichever page holds the form."""
+    return page.locator("#total-rates-body .row, #stays-total-body .row").filter(
+        has=page.locator(".currency-code", has_text=currency_code)
+    )
+
+
 def rate_input(page, currency_code):
-    """Locate the Total section's rate <input> for one non-target currency."""
-    row = page.locator("#cur-total .row").filter(has=page.locator(".badge", has_text=currency_code))
-    return row.locator("input")
+    """Locate the rate form's <input> for one non-target currency."""
+    return rate_row(page, currency_code).locator("input")
+
+
+def open_rates(page):
+    """Unfold the Total's rate form, leaving an already-open one open."""
+    toggle = page.locator('[data-bs-target="#total-rates-body"]')
+    if toggle.get_attribute("aria-expanded") == "false":
+        toggle.click()
+    page.locator("#total-rates-body.show").wait_for()
 
 
 def set_rates(page, **rates):
-    """Type and commit each `CODE="rate"` into the Total section's rate form."""
+    """Unfold the Total's rate form, then type and commit each `CODE="rate"` into it."""
+    open_rates(page)
     for code, rate in rates.items():
         rate_input(page, code).fill(rate)
         rate_input(page, code).blur()
@@ -407,6 +422,12 @@ def expand_split(modal):
     body = modal.locator("#split-body.show")
     body.wait_for()
     return body
+
+
+def open_details(modal):
+    """Open an item modal's *More details* section."""
+    modal.locator('[data-bs-target="#item-details"]').click()
+    modal.locator("#item-details.show").wait_for()
 
 
 def fill_card_to_cash_transfer(modal):

@@ -138,6 +138,21 @@ def test_put_settlement_stores_target_rates_and_settled_at(client, trip, settle,
     assert client.get(f"{trip_url}").json()["trip"]["settlement"] == expected
 
 
+def test_trip_list_carries_settled_at_only_while_settled(client, trip_url, settle, ids):
+    """The trip list's `settled_at` is null, then the settlement's instant, then null again."""
+
+    def listed():
+        return [row["settled_at"] for row in client.get("/api/v1/trips").json()["trips"]]
+
+    assert listed() == [None]
+
+    settle(ids["eur"], {ids["isk"]: "0.0073"})
+    assert listed() == ["2026-09-22T18:00:00Z"]
+
+    client.delete(f"{trip_url}/settlement")
+    assert listed() == [None]
+
+
 def test_unsettled_trip_has_null_settlement(trip):
     """A trip nobody settled answers `settlement: null`."""
     assert trip["settlement"] is None

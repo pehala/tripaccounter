@@ -5,6 +5,7 @@ import { t } from '../../i18n/index.js';
 import { api, attempt } from '../../api.js';
 import { pushFlash } from '../../components/Flash.js';
 import { errText } from '../../components/errText.js';
+import { EditableValue } from '../../components/EditableValue.js';
 import { FieldError } from '../../components/FieldError.js';
 import { AddToggle } from '../../components/AddToggle.js';
 
@@ -30,7 +31,7 @@ function CountryRow({ country, slug, locale }) {
 
   return html`
     <li class="list-group-item">
-      <div class="d-flex justify-content-between align-items-center">
+      <div class="d-flex flex-wrap justify-content-between align-items-center column-gap-2">
         ${renaming
           ? html`
               <span class="d-inline-flex gap-1 align-items-center">
@@ -40,8 +41,8 @@ function CountryRow({ country, slug, locale }) {
                 <button type="button" class="btn btn-sm btn-link" onClick=${() => setRenaming(false)}>${t('action.cancel')}</button>
               </span>
             `
-          : html`<span style="cursor:pointer" onClick=${() => { setDraft(country.name); setRenaming(true); }}>${country.flag} ${country.name}</span>`}
-        <span class="d-flex align-items-center gap-2">
+          : html`<${EditableValue} onClick=${() => { setDraft(country.name); setRenaming(true); }}>${country.flag} ${country.name}<//>`}
+        <span class="d-flex flex-wrap align-items-center justify-content-end column-gap-2 ms-auto">
           <small class="text-body-secondary">
             ${country.is_default && `${t('setup.default')} · `}${t('setup.item_count', { n: country.item_count })}
           </small>
@@ -84,11 +85,11 @@ export function CountriesSection({ trip, locale }) {
         <form class="card-body d-flex flex-wrap gap-2 align-items-start border-bottom" onSubmit=${add}>
           <div>
             <input class="form-control form-control-sm ${error?.name ? 'is-invalid' : ''}" style="width:10rem"
-                   placeholder=${t('setup.country_name_placeholder')} value=${name} onInput=${(e) => setName(e.target.value)} required autofocus />
+                   placeholder=${t('setup.country_name_placeholder')} aria-label=${t('setup.country_name_placeholder')} value=${name} onInput=${(e) => setName(e.target.value)} required autofocus />
             <${FieldError} error=${error?.name} locale=${locale} />
           </div>
-          <input class="form-control form-control-sm text-uppercase" style="width:8rem" maxlength="2"
-                 placeholder=${t('setup.country_code_placeholder')} value=${code} onInput=${(e) => setCode(e.target.value)} />
+          <input class="form-control form-control-sm text-uppercase" style="width:11rem" maxlength="2"
+                 placeholder=${t('setup.country_code_placeholder')} aria-label=${t('setup.country_code_placeholder')} value=${code} onInput=${(e) => setCode(e.target.value)} />
           <button type="submit" class="btn btn-sm btn-primary">${t('action.save')}</button>
           <button type="button" class="btn btn-sm btn-link" onClick=${() => setAdding(false)}>${t('action.cancel')}</button>
         </form>
@@ -96,7 +97,7 @@ export function CountriesSection({ trip, locale }) {
       <ul class="list-group list-group-flush">
         ${trip.countries.map((c) => html`<${CountryRow} key=${c.id} country=${c} slug=${trip.slug} locale=${locale} />`)}
       </ul>
-      <div class="card-body pt-0"><small class="text-body-secondary">${t('setup.countries_hint')}</small></div>
+      <div class="card-body py-2"><small class="text-body-secondary">${t('setup.countries_hint')}</small></div>
     </div>
   `;
 }

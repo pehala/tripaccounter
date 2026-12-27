@@ -9,9 +9,10 @@ import { Loading } from './Loading.js';
 // `target` is whichever currency the user picked to convert everything into
 // — any trip currency, not necessarily the primary. Every other currency
 // needs its own typed rate into `target`. Shared by every page with a Total
-// (statistics, balances): nothing here is page-specific. Each person's average
+// (statistics, balances, accommodation), each inside a CollapsibleSection of its
+// own: nothing here is page-specific. Each person's average
 // exchange rate for a pair is offered as a link that fills the input.
-export function RatesForm({ trip, target, values, onTargetChange, onRateChange, readOnly = false, children }) {
+export function RatesForm({ trip, target, values, onTargetChange, onRateChange, readOnly = false }) {
   const store = useStore();
   const locale = getLocale();
   const others = trip.currencies.filter((c) => c.id !== target.id);
@@ -38,40 +39,32 @@ export function RatesForm({ trip, target, values, onTargetChange, onRateChange, 
   }
 
   return html`
-    <div class="card shadow-sm mb-3">
-      <div class="card-header fw-semibold">${readOnly
-        ? t('rates.settled_rates')
-        : html`${t('rates.your_rates')} <small class="text-body-secondary fw-normal">${t('rates.scope')}</small>`}</div>
-      <div class="card-body">
-        <div class="row g-2 align-items-center mb-3">
-          <div class="col-auto"><label class="col-form-label col-form-label-sm" for="rates-target">${t('rates.convert_to')}</label></div>
-          <div class="col-auto">
-            <select id="rates-target" class="form-select form-select-sm" value=${target.id} disabled=${readOnly}
-                    onChange=${(e) => onTargetChange(Number(e.target.value))}>
-              ${trip.currencies.map((c) => html`<option key=${c.id} value=${c.id}>${c.code}</option>`)}
-            </select>
-          </div>
-        </div>
-        ${others.map((c) => html`
-          <div key=${c.id} class="row g-2 align-items-center mb-2">
-            <div class="col-auto"><span class="badge text-bg-primary">1 ${c.code}</span></div>
-            <div class="col-auto text-body-secondary">=</div>
-            <div class="col-4 col-sm-3">
-              <input class="form-control form-control-sm num text-end" inputmode="decimal" readOnly=${readOnly}
-                     value=${shown(values[c.id])} onChange=${(e) => onRateChange(c.id, e.target.value)} />
-            </div>
-            <div class="col-auto"><span class="badge text-bg-secondary">${target.code}</span></div>
-            ${averages(c).map(({ person, text }) => html`
-              <div key=${person.id} class="col-auto">
-                <button type="button" class="btn btn-secondary btn-sm rate-average" title=${t('rates.use_average')}
-                        onClick=${() => onRateChange(c.id, text)}>${person.name} ${text}</button>
-              </div>
-            `)}
-          </div>
-        `)}
-        ${children}
-        <div class="alert alert-primary py-2 px-3 small mt-3 mb-0">${readOnly ? t('rates.settled_note') : t('rates.note')}</div>
+    <div class="row g-2 align-items-center mb-3">
+      <div class="col-auto"><label class="col-form-label col-form-label-sm" for="rates-target">${t('rates.convert_to')}</label></div>
+      <div class="col-auto">
+        <select id="rates-target" class="form-select form-select-sm" value=${target.id} disabled=${readOnly}
+                onChange=${(e) => onTargetChange(Number(e.target.value))}>
+          ${trip.currencies.map((c) => html`<option key=${c.id} value=${c.id}>${c.code}</option>`)}
+        </select>
       </div>
     </div>
+    ${others.map((c) => html`
+      <div key=${c.id} class="row g-2 align-items-center mb-2">
+        <div class="col-auto num">1 <span class="currency-code">${c.code}</span> =</div>
+        <div class="col-4 col-sm-3">
+          <input class="form-control form-control-sm num text-end" inputmode="decimal" readOnly=${readOnly}
+                 aria-label=${t('rates.input_label', { from: c.code, to: target.code })}
+                 value=${shown(values[c.id])} onChange=${(e) => onRateChange(c.id, e.target.value)} />
+        </div>
+        <div class="col-auto">${target.code}</div>
+        ${averages(c).map(({ person, text }) => html`
+          <div key=${person.id} class="col-auto">
+            <button type="button" class="btn btn-outline-primary btn-sm rate-average" title=${t('rates.use_average')}
+                    onClick=${() => onRateChange(c.id, text)}>${person.name} ${text}</button>
+          </div>
+        `)}
+      </div>
+    `)}
+    <p class="small text-body-secondary mt-3 mb-0">${readOnly ? t('rates.settled_note') : t('rates.note')}</p>
   `;
 }

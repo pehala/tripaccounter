@@ -123,6 +123,19 @@ def test_a_day_reads_the_same_in_a_browser_west_of_utc(browser, mockserver):
     assert shown == ["Mon", "14 Sep", "12–21 Sep"]
 
 
+@pytest.mark.parametrize(
+    ("start", "end", "shown"),
+    [
+        pytest.param("2026-09-12", "2026-09-21", "12–21 Sep 2026", id="one-year"),
+        pytest.param("2026-12-28", "2027-01-03", "28 Dec 2026 – 3 Jan 2027", id="across-new-year"),
+        pytest.param(None, None, "", id="undated"),
+    ],
+)
+def test_date_range_with_year(js, start, end, shown):
+    """A range names its year once, or both years when it crosses New Year."""
+    assert js("fmt.js", "dateRangeWithYear", start, end, "en") == shown
+
+
 def test_now_in_a_zone_is_a_minute_precision_wall_time(js):
     """nowIn() answers the datetime-local shape, `YYYY-MM-DDTHH:mm`, for any zone."""
     assert re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d", js("fmt.js", "nowIn", "Asia/Tokyo"))

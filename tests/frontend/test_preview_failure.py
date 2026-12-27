@@ -27,7 +27,7 @@ def failing_preview(page, stub, new_item_modal, split_expanded):
     amount = new_item_modal.locator('input[name="amount"]')
     amount.fill("18400")
     amount.blur()
-    expect(page.locator(".num", has_text="4,600 each")).to_be_visible()
+    expect(page.locator(".modal .num", has_text="4,600 each")).to_be_visible()
     state["fail"] = True
     with page.expect_response(lambda response: "preview-split" in response.url):
         split_expanded.locator("li:has(#split-3) input[type=checkbox]").uncheck()
@@ -39,13 +39,13 @@ def test_failed_preview_greys_out_the_list_and_keeps_the_last_numbers(failing_pr
     expect(failing_preview.locator("#split-body ul")).to_have_class(
         "list-group list-group-flush opacity-50"
     )
-    expect(failing_preview.locator(".num", has_text="4,600 each")).to_be_visible()
+    expect(failing_preview.locator(".modal .num", has_text="4,600 each")).to_be_visible()
 
 
 def test_failed_preview_shows_no_nan_and_no_error_alert(failing_preview):
-    """A failing preview-split renders no NaN and keeps the hint alert, with no error alert."""
+    """A failing preview-split renders no NaN and keeps the hint, with no error alert."""
     expect(failing_preview.locator("#split-body")).not_to_contain_text("NaN")
-    expect(failing_preview.locator(".alert-primary")).to_be_visible()
+    expect(failing_preview.locator(".split-hint")).to_be_visible()
     expect(failing_preview.locator(".alert-danger")).to_have_count(0)
 
 

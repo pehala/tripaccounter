@@ -154,3 +154,13 @@ export function dateRange(startIso, endIso, locale) {
   }
   return `${date(startIso, locale)} – ${date(endIso, locale)}`;
 }
+
+// "12–21 Sep 2026" — for a list whose trips lie years apart. A trip across New Year
+// names both years.
+export function dateRangeWithYear(startIso, endIso, locale) {
+  if (!startIso) return '';
+  const startYear = startIso.slice(0, 4);
+  const endYear = (endIso || startIso).slice(0, 4);
+  if (startYear === endYear) return `${dateRange(startIso, endIso, locale)} ${endYear}`;
+  return `${date(startIso, locale)} ${startYear} – ${date(endIso, locale)} ${endYear}`;
+}

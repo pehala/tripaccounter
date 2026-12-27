@@ -51,4 +51,4 @@ def test_unknown_slug_renders_the_notfound_view(page, mockserver):
 
     expect(page.get_by_role("heading", name="Trip not found")).to_be_visible()
     expect(page.get_by_text("There's no trip at this link.")).to_be_visible()
-    assert page.locator(".nav-tabs").count() == 0
+    assert page.locator(".trip-tabs").count() == 0

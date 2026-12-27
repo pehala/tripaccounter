@@ -44,7 +44,7 @@ def total_page(open_trip, total_tab):
 def test_total_shows_only_the_rate_form_until_every_currency_has_a_rate(
     total_page, total_tab, rates
 ):
-    """With a rate missing, the Total offers only the form — no partial figure, no sections."""
+    """With a rate missing, the Total says so and offers only the form — no partial figure."""
     set_rates(total_page, **rates)
 
     expect(total_page.locator("#cur-total")).to_contain_text(RATES_NEEDED)
@@ -52,7 +52,7 @@ def test_total_shows_only_the_rate_form_until_every_currency_has_a_rate(
 
 
 def test_total_appears_once_every_currency_has_a_rate(total_page, total_tab):
-    """Filling in the last missing rate replaces the form with the Total's figures."""
+    """Filling in the last missing rate brings up the Total's figures."""
     set_rates(total_page, EUR="150", DKK="20")
 
     expect(total_page.locator(TOTAL_FIGURES[total_tab])).to_have_count(1)

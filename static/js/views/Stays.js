@@ -46,7 +46,7 @@ function StayCard({ stay, trip, items, locale, total, onEdit, onSelectItem }) {
           <span class="fw-semibold">${stay.name}</span>
           ${stay.city && html`<small class="text-body-secondary ms-2 stay-city">${stay.city}</small>`}
         </span>
-        <${EditButton} onClick=${onEdit} />
+        <${EditButton} name=${stay.name} onClick=${onEdit} />
       </div>
       <div class="card-body py-2">
         <div class="small text-body-secondary">
@@ -69,7 +69,7 @@ function StayCard({ stay, trip, items, locale, total, onEdit, onSelectItem }) {
       ${items.length > 0 && html`
         <div class="list-group list-group-flush border-top stay-items">
           ${items.map((item) => html`
-            <${ItemRow} key=${item.id} item=${item} trip=${trip} locale=${locale} onSelect=${onSelectItem} />
+            <${ItemRow} key=${item.id} item=${item} trip=${trip} locale=${locale} inStay=${true} onSelect=${onSelectItem} />
           `)}
         </div>
       `}
@@ -124,20 +124,19 @@ export function Stays() {
 
   return html`
     <div class="stays-content d-flex align-items-center gap-2 mb-3">
-      <button class="btn btn-primary px-4" onClick=${() => setStayModal(null)}>
+      <button class="btn btn-primary text-nowrap" onClick=${() => setStayModal(null)}>
         <i class="bi bi-plus-lg"></i> ${t('stays.add')}</button>
       <div class="input-group input-group-sm ms-auto" style="max-width:16rem">
         <span class="input-group-text bg-body"><i class="bi bi-search"></i></span>
-        <input class="form-control" placeholder=${t('stays.filter_placeholder')}
+        <input class="form-control" placeholder=${t('stays.filter_placeholder')} aria-label=${t('stays.filter_placeholder')}
                value=${filter} onInput=${(e) => setFilter(e.target.value)} />
       </div>
     </div>
     ${multiCurrency && store.stays.length > 0 && html`
-      <${CollapsibleSection} id="stays-total" icon="bi-calculator" title=${t('nav.total')}>
+      <${CollapsibleSection} id="stays-total" icon="bi-calculator" title=${t('nav.total')}
+                             summary=${rates.ready ? t('rates.total_note') : t('rates.missing')}>
         <${RatesForm} trip=${trip} target=${rates.target} values=${rates.values} readOnly=${Boolean(rates.settlement)}
                       onTargetChange=${rates.onTargetChange} onRateChange=${rates.onRateChange} />
-        ${!rates.ready && html`<div class="alert alert-secondary py-2 px-3 small mb-0">${t('rates.missing')}</div>`}
-        ${rates.ready && html`<div class="small text-body-secondary">${t('rates.total_note')}</div>`}
       <//>
     `}
     ${store.stays.length === 0 && html`<p class="text-body-secondary">${t('stays.empty')}</p>`}

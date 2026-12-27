@@ -18,7 +18,7 @@ import { MapFilters, NO_FILTERS } from '../components/MapFilters.js';
 //
 // The map grows to the bottom of the viewport (app.css, .map-page), so everything else
 // - filters, the selected pin's expenses - sits above it, in one collapsible section:
-// folding it away is how the map gets the whole page. The count line is the section's
+// folding it away is how the map gets the whole page, and how it starts on a phone. The count line is the section's
 // own summary, so it stays readable while folded.
 
 const CONTROLS = 'map-controls';
@@ -113,7 +113,7 @@ export function Map() {
   return html`
     <div class="map-page d-flex flex-column flex-grow-1">
       <${CollapsibleSection} id=${CONTROLS} icon="bi-funnel" title=${t('map.controls')}
-                             defaultOpen=${true}
+                             defaultOpen=${window.matchMedia('(min-width: 768px)').matches}
                              summary=${t('map.placed', { n: shown, total: store.items.length })}>
         <${MapFilters} filters=${filters} labels=${[...new Set(placed.flatMap((item) => item.labels))].sort((a, b) => a.localeCompare(b))}
                        onChange=${(patch) => setFilters((current) => ({ ...current, ...patch }))} />
@@ -164,6 +164,10 @@ export function Map() {
             </div>
           </div>`}
       <//>
+      <div class="map-legend d-flex gap-3 small text-body-secondary mb-2">
+        <span><i class="bi bi-circle-fill text-primary"></i> ${t('map.legend.expense')}</span>
+        <span><i class="bi bi-circle-fill text-success"></i> ${t('map.legend.stay')}</span>
+      </div>
 
       <${MapCanvas} points=${points} selectedKey=${selectedKey} focus=${focus} onSelect=${setSelectedKey}
                     layout=${`${selectedKey ?? ''}:${selected?.items.length ?? 0}:${shown === 0}:${folds}`} />

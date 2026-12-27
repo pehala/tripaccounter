@@ -32,7 +32,8 @@ the hard parts for every locale.
 ```
 static/
 ├── index.html            <head>, pinned CDN tags + SRI, import map, <div id="app">
-├── app.css               ~80 lines on top of Bootstrap. No framework rewrite.
+├── app.css               what Bootstrap's utilities cannot say: the sticky tab row
+│                         and its edge fades, avatars, contrast fixes, touch sizes.
 │                         Holds the body→#app→main→.map-page flex chain the map's
 │                         height comes out of — no JS measures a box.
 ├── pwa/                  manifest.webmanifest and its PNG icons, drawn from favicon.svg;
@@ -59,8 +60,8 @@ static/
     │                     otherwise; builds the PUT /settlement body
     ├── convert.js        rateFor(), rateBetween(), convert(), combineGroup(), combineSuggestions() —
     │                     the money-combination math behind every page's Total
-    ├── collapse.js       toggleCollapse(), showCollapse() — tiny Bootstrap Collapse
-    │                     API wrappers, for a click that must also scroll natively
+    ├── collapse.js       showCollapse() — opens a section from outside its own
+    │                     toggle: a sidebar link, a map pin, a field in error
     ├── filter.js         itemMatches() — the one needle matcher, shared by the
     │                     item feed and the map
     ├── install.js        useInstall(): keeps the browser's install offer for the Setup
@@ -74,14 +75,16 @@ static/
     │   └── cs.js         same keys, Czech
     ├── views/
     │   ├── TripList.js  TripNew.js
-    │   ├── Trip.js       header + nav-tabs, picks the tab view
+    │   ├── Trip.js       title + sticky one-row tabs, picks the tab view
     │   ├── Items.js      day groups (items + transfers merged), empty state, FAB
-    │   ├── Balances.js   per-currency + Total, collapsible sections, jump-to sidebar
-    │   ├── Wallets.js    one card per person, a balance row per tracked wallet's currency
+    │   ├── Balances.js   Total + per-currency, net and settle-up open, jump-to sidebar
+    │   ├── Wallets.js    a card per person who tracks a wallet, a balance row per currency;
+    │   │                 untracked wallets share one line per person
     │   ├── Stays.js      one card per stay: city in the title, dates, country, website link, search, server
     │   │                 totals with the per-night figure beside each, and, on a multi-currency trip, the Total's
     │   │                 rate form and a converted total line per card; add a stay, or an expense under one
-    │   ├── Stats.js      per-currency + Total, collapsible sections, jump-to sidebar
+    │   ├── Stats.js      one toolbar (currency, breakdown, dates, list or chart), then the
+    │   │                 picked currency's or the Total's breakdown
     │   ├── Map.js        pins from the items' and stays' coordinates, filters, the
     │   │                 selected pin's expense list
     │   ├── Setup.js      composes the setup sections
@@ -96,22 +99,30 @@ static/
         │                   renders it once around whichever view is current
         ├── ThemeLangMenu.js  language + theme, lives only in Shell
         ├── Loading.js      one spinner, everywhere a store field isn't ready yet
-        ├── CollapsibleSection.js  one collapsed-by-default card; shares an
-        │                          accordion parent with its siblings
+        ├── CollapsibleSection.js  one card, folded unless `defaultOpen`, which is read
+        │                          once at mount; Bootstrap owns the state from there
         ├── SideNav.js      the jump-to sidebar + mobile pill row, shared by
         │                   any page with a currency-first layout
         ├── RatesForm.js    the "convert to" picker + one rate input per currency,
         │                   shared by every page with a Total; read-only when settled
-        ├── TotalRatesPanel.js  RatesForm + the Total's alerts + settle / unlock,
-        │                   rendered by both Balances and Statistics
+        ├── TotalRatesPanel.js  RatesForm in a fold whose header says what is missing,
+        │                   settle / unlock below it; both Balances and Statistics
         ├── SettledBadge.js "Settled on {date}", wherever a settled trip shows its lock
         ├── MapCanvas.js    the Leaflet instance: imports leaflet on mount, owns
         │                   every node inside the canvas, draws one pin per point
         ├── MapFilters.js   the map's search box, label chips and date range
         ├── StatsChart.js   the Chart.js instance: imports chart.js on mount, owns
         │                   the canvas, rebuilds on data or theme change
-        ├── ItemRow.js  TransferRow.js  DayGroup.js
-        ├── ItemModal.js  Expense/Transfer switch + two modes, one component
+        ├── ItemRow.js      name and amount, payer · time · place, labels and links;
+        │                   one share under the amount when everybody is in equally,
+        │                   each person's for any other split
+        ├── TransferRow.js  DayGroup.js
+        ├── EditButton.js   the pencil that opens a row's modal, named by the row
+        ├── EditableValue.js  a setup value that opens its inline input: a button
+        ├── ItemModal.js    Expense/Transfer switch + two modes, one component;
+        │                   amount, name, payer, split and labels first, the rest under
+        │                   *More details* — folded for a new expense, open on an edit
+        │                   and whenever the server refuses a field inside it
         ├── TransferFields.js  wallet selects, the from/to amount+currency pairs
         ├── SplitEditor.js  mode switch, weights/amounts, calls preview-split
         ├── LabelInput.js   space/comma-separated chips
@@ -261,6 +272,13 @@ trip (`zones.js`, `localStorage`) else the trip's when creating. Changing the zo
 a row and leaving its time as it was sends `occurred_tz` alone (the instant stays);
 editing the time sends both. A component never parses or formats a date by hand, and
 the viewer's own zone enters nowhere.
+
+**Theme** is `localStorage['theme']`, else the system's `prefers-color-scheme`, applied
+in `index.html` before the first paint. Text and controls keep a 4.5:1 contrast in both
+themes; `app.css` holds the few Bootstrap colours that need raising for it.
+
+**Every control is a real one.** A value that opens an editor is a `<button>`, every
+input has a label or an `aria-label`, and an icon-only button names what it acts on.
 
 ## 5. Call budget per screen
 

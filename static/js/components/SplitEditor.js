@@ -28,13 +28,12 @@ export function SplitEditor({
 
   return html`
     <div class="border rounded">
-      <button class="btn btn-sm w-100 text-start d-flex align-items-center gap-2 py-2" type="button"
-              data-bs-toggle="collapse" data-bs-target="#split-body">
+      <button class="btn btn-sm w-100 text-start d-flex align-items-center gap-2 px-3 py-2 collapsed" type="button"
+              data-bs-toggle="collapse" data-bs-target="#split-body" aria-expanded="false">
         <i class="bi bi-people"></i>
         <span>${t('split.section')} <b>${summary}</b></span>
-        ${mode === 'equal' && first !== undefined && html`
-          <span class="num text-body-secondary ms-auto ${previewFailed ? 'opacity-50' : ''}">${t('split.each', { amount: money(first, locale) })}</span>
-        `}
+        <span class="num text-body-secondary ms-auto ${previewFailed ? 'opacity-50' : ''}">
+          ${mode === 'equal' && first !== undefined && t('split.each', { amount: money(first, locale) })}</span>
         <i class="bi bi-chevron-down"></i>
       </button>
       <div class="collapse" id="split-body">
@@ -79,7 +78,7 @@ export function SplitEditor({
             </div>
           `}
           ${!previewError && html`
-            <div class="alert alert-primary py-2 px-3 small mt-2 mb-0">${t('split.hint')}</div>
+            <p class="split-hint small text-body-secondary mt-2 mb-0">${t('split.hint')}</p>
           `}
         </div>
       </div>

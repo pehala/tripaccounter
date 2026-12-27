@@ -14,7 +14,7 @@ export function MapFilters({ filters, labels, onChange }) {
     <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
       <div class="input-group input-group-sm" style="max-width:16rem">
         <span class="input-group-text bg-body"><i class="bi bi-search"></i></span>
-        <input class="form-control" placeholder=${t('items.filter_placeholder')}
+        <input class="form-control" placeholder=${t('items.filter_placeholder')} aria-label=${t('items.filter_placeholder')}
                value=${filters.needle} onInput=${(e) => onChange({ needle: e.target.value })} />
       </div>
       <input type="date" class="form-control form-control-sm" style="max-width:9.5rem"
@@ -31,7 +31,7 @@ export function MapFilters({ filters, labels, onChange }) {
       <div class="d-flex flex-wrap gap-1 mb-3" role="group" aria-label=${t('map.labels')}>
         ${labels.map((name) => html`
           <button key=${name} type="button" aria-pressed=${filters.labels.includes(name)}
-                  class="btn btn-sm rounded-pill ${filters.labels.includes(name) ? 'btn-primary' : 'btn-secondary'}"
+                  class="btn btn-sm rounded-pill ${filters.labels.includes(name) ? 'btn-primary' : 'btn-outline-secondary'}"
                   onClick=${() => onChange({ labels: toggled(filters.labels, name) })}>${name}</button>
         `)}
       </div>`}

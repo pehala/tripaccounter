@@ -88,13 +88,13 @@ export function Items() {
       <button class="btn btn-primary px-4 d-none d-md-inline-block" disabled=${settled} title=${lockedTitle}
               onClick=${() => setModalEntry(null)}>
         <i class="bi bi-plus-lg"></i> ${t('items.add')}</button>
-      <div class="input-group input-group-sm ms-auto" style="max-width:16rem">
+      <div class="input-group input-group-sm ms-auto" style="max-width:24rem">
         <span class="input-group-text bg-body"><i class="bi bi-search"></i></span>
-        <input class="form-control" placeholder=${t('items.filter_placeholder')}
+        <input class="form-control" placeholder=${t('items.filter_placeholder')} aria-label=${t('items.filter_placeholder')}
                value=${filter} onInput=${(e) => setFilter(e.target.value)} />
       </div>
     </div>
-    ${groups.length === 0 && html`<p class="text-body-secondary">${t('items.empty')}</p>`}
+    ${groups.length === 0 && html`<p class="text-body-secondary">${feed.length > 0 ? t('items.no_match') : t('items.empty')}</p>`}
     ${groups.map((group) => html`
       <${DayGroup} key=${group.date} date=${group.date} beforeTrip=${group.beforeTrip}
                    entries=${group.entries}
@@ -104,7 +104,7 @@ export function Items() {
 
     <button class="btn btn-primary btn-lg rounded-pill fab" aria-label=${t('items.add_expense')}
             disabled=${settled} title=${lockedTitle} onClick=${() => setModalEntry(null)}>
-      <i class="bi bi-plus-lg"></i></button>
+      <i class="bi bi-plus-lg"></i> ${t('items.add')}</button>
 
     ${modalEntry !== undefined && html`
       <${ItemModal} trip=${store.trip} labels=${store.labels || []} entry=${modalEntry}

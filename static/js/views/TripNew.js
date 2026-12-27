@@ -84,22 +84,22 @@ export function TripNew() {
   return html`
     <div class="container py-4">
       <h1 class="h4 mb-3">${t('tripnew.title')}</h1>
-      <form onSubmit=${submit}>
+      <form class="narrow" onSubmit=${submit}>
         <div class="mb-3">
           <input class="form-control form-control-lg ${fieldErrors.name ? 'is-invalid' : ''}"
-                 placeholder=${t('tripnew.name_placeholder')} value=${name}
+                 placeholder=${t('tripnew.name_placeholder')} aria-label=${t('tripnew.name_placeholder')} value=${name}
                  onInput=${(e) => setName(e.target.value)} required autofocus />
           ${fieldErrors.name && html`<div class="invalid-feedback d-block">${errText(fieldErrors.name)}</div>`}
         </div>
 
         <div class="row g-3 mb-3">
           <div class="col">
-            <label class="form-label small mb-1">${t('tripnew.start_date_label')}</label>
-            <input type="date" class="form-control" value=${startDate} onInput=${(e) => setStartDate(e.target.value)} />
+            <label class="form-label small mb-1" for="new-trip-start">${t('tripnew.start_date_label')}</label>
+            <input id="new-trip-start" type="date" class="form-control" value=${startDate} onInput=${(e) => setStartDate(e.target.value)} />
           </div>
           <div class="col">
-            <label class="form-label small mb-1">${t('tripnew.end_date_label')}</label>
-            <input type="date" class="form-control" value=${endDate} onInput=${(e) => setEndDate(e.target.value)} />
+            <label class="form-label small mb-1" for="new-trip-end">${t('tripnew.end_date_label')}</label>
+            <input id="new-trip-end" type="date" class="form-control" value=${endDate} onInput=${(e) => setEndDate(e.target.value)} />
           </div>
         </div>
 
@@ -110,7 +110,8 @@ export function TripNew() {
         </div>
 
         <div class="mb-3">
-          <input class="form-control" placeholder=${t('setup.note_placeholder')} value=${note}
+          <label class="form-label small mb-1" for="new-trip-note">${t('setup.note_label')}</label>
+          <input id="new-trip-note" class="form-control" placeholder=${t('setup.note_placeholder')} value=${note}
                  onInput=${(e) => setNote(e.target.value)} />
         </div>
 
@@ -119,9 +120,9 @@ export function TripNew() {
           <div class="card-body">
             ${people.map((p, i) => html`
               <${Row} key=${i} onRemove=${() => removeRow(people, setPeople, i)}>
-                <input class="form-control form-control-sm" style="width:10rem" placeholder=${t('setup.person_name_placeholder')}
+                <input class="form-control form-control-sm" style="width:10rem" placeholder=${t('setup.person_name_placeholder')} aria-label=${t('setup.person_name_placeholder')}
                        value=${p.name} onInput=${(e) => updateRow(people, setPeople, i, { name: e.target.value })} />
-                <input class="form-control form-control-sm" style="width:10rem" placeholder=${t('setup.person_weight_placeholder')}
+                <input class="form-control form-control-sm" style="width:10rem" placeholder=${t('setup.person_weight_placeholder')} aria-label=${t('setup.person_weight_placeholder')}
                        value=${p.weight} onInput=${(e) => updateRow(people, setPeople, i, { weight: e.target.value })} />
               <//>
             `)}
@@ -135,9 +136,9 @@ export function TripNew() {
           <div class="card-body">
             ${currencies.map((c, i) => html`
               <${Row} key=${i} onRemove=${() => removeRow(currencies, setCurrencies, i)}>
-                <input class="form-control form-control-sm text-uppercase" style="width:6rem" maxlength="3" placeholder=${t('setup.currency_code_placeholder')}
+                <input class="form-control form-control-sm text-uppercase" style="width:6rem" maxlength="3" placeholder=${t('setup.currency_code_placeholder')} aria-label=${t('setup.currency_code_placeholder')}
                        value=${c.code} onInput=${(e) => updateRow(currencies, setCurrencies, i, { code: e.target.value })} />
-                <input class="form-control form-control-sm" style="width:10rem" placeholder=${t('setup.currency_symbol_placeholder')}
+                <input class="form-control form-control-sm" style="width:10rem" placeholder=${t('setup.currency_symbol_placeholder')} aria-label=${t('setup.currency_symbol_placeholder')}
                        value=${c.symbol} onInput=${(e) => updateRow(currencies, setCurrencies, i, { symbol: e.target.value })} />
                 <div class="form-check form-switch mt-1">
                   <input class="form-check-input" type="checkbox" id="new-trip-currency-primary-${i}" checked=${c.isPrimary}
@@ -156,9 +157,9 @@ export function TripNew() {
           <div class="card-body">
             ${countries.map((c, i) => html`
               <${Row} key=${i} onRemove=${() => removeRow(countries, setCountries, i)}>
-                <input class="form-control form-control-sm" style="width:10rem" placeholder=${t('setup.country_name_placeholder')}
+                <input class="form-control form-control-sm" style="width:10rem" placeholder=${t('setup.country_name_placeholder')} aria-label=${t('setup.country_name_placeholder')}
                        value=${c.name} onInput=${(e) => updateRow(countries, setCountries, i, { name: e.target.value })} />
-                <input class="form-control form-control-sm text-uppercase" style="width:8rem" maxlength="2" placeholder=${t('setup.country_code_placeholder')}
+                <input class="form-control form-control-sm text-uppercase" style="width:11rem" maxlength="2" placeholder=${t('setup.country_code_placeholder')} aria-label=${t('setup.country_code_placeholder')}
                        value=${c.code} onInput=${(e) => updateRow(countries, setCountries, i, { code: e.target.value })} />
               <//>
             `)}

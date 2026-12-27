@@ -25,8 +25,8 @@ export function ThemeLangMenu({ version }) {
 
   return html`
     <div class="dropdown">
-      <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="dropdown" aria-expanded="false">
-        <i class="bi bi-gear"></i> ${t('settings.menu')}
+      <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="dropdown" aria-expanded="false" aria-label=${t('settings.menu')}>
+        <i class="bi bi-gear"></i> <span class="d-none d-sm-inline">${t('settings.menu')}</span>
       </button>
       <ul class="dropdown-menu dropdown-menu-end">
         <li><h6 class="dropdown-header">${t('settings.menu')}</h6></li>

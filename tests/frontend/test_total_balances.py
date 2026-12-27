@@ -12,7 +12,7 @@ inverted when the pair runs the other way.
 import pytest
 from playwright.sync_api import expect
 
-from tests.frontend.conftest import CURRENCY_ID, rate_input, set_rates
+from tests.frontend.conftest import CURRENCY_ID, open_rates, rate_input, rate_row, set_rates
 
 SETTLE_UP_ROWS = "#sec-total-settle_up-body ul.list-group-flush li"
 
@@ -41,7 +41,6 @@ def test_total_combines_nets_once_every_currency_has_a_rate(balances_page):
     """
     rate_all_at_one(balances_page)
 
-    balances_page.locator('[data-bs-target="#sec-total-net-body"]').click()
     row = balances_page.locator("#sec-total-net-body.show li").filter(has_text="Eva")
     expect(row.locator(".num")).to_have_text("+75,577.38")
 
@@ -73,7 +72,6 @@ def test_a_pair_that_cancels_out_across_currencies_is_omitted(cancelling_pair_pa
 def test_per_currency_figures_are_unaffected_by_the_total_rates(balances_page):
     """A currency's own net figures stay the raw fixture values regardless of any rate."""
     dkk_id = CURRENCY_ID["DKK"]
-    balances_page.locator(f'[data-bs-target="#sec-{dkk_id}-net-body"]').click()
     ann_row = balances_page.locator(f"#sec-{dkk_id}-net-body.show li").filter(has_text="Ann")
     expect(ann_row.locator(".num")).to_have_text("+360")
 
@@ -91,10 +89,9 @@ def test_per_currency_figures_are_unaffected_by_the_total_rates(balances_page):
 )
 def test_average_rate_link_fills_the_rate_input(balances_page, target, currency_code, expected):
     """Petr's EUR→ISK average is offered under the matching input, and a click fills it."""
+    open_rates(balances_page)
     balances_page.locator("#rates-target").select_option(label=target)
-    row = balances_page.locator("#cur-total .row").filter(
-        has=balances_page.locator(".badge", has_text=currency_code)
-    )
+    row = rate_row(balances_page, currency_code)
 
     row.locator(".rate-average").click()
 
@@ -105,10 +102,7 @@ def test_average_rate_link_fills_the_rate_input(balances_page, target, currency_
 def test_no_average_rate_link_without_a_spent_rate(balances_page):
     """Petr's EUR→DKK exchange has nothing spent yet, so DKK offers no link."""
     expect(balances_page.locator("#cur-total .rate-average")).to_have_count(1)
-    row = balances_page.locator("#cur-total .row").filter(
-        has=balances_page.locator(".badge", has_text="DKK")
-    )
-    expect(row.locator(".rate-average")).to_have_count(0)
+    expect(rate_row(balances_page, "DKK").locator(".rate-average")).to_have_count(0)
 
 
 def test_rate_form_without_averages_when_exchange_rates_fail(stub, open_trip):
@@ -118,6 +112,7 @@ def test_rate_form_without_averages_when_exchange_rates_fail(stub, open_trip):
         lambda request: (500, {"error": {"code": "internal_error", "params": {}}}),
     )
     page = open_trip("balances")
+    open_rates(page)
 
     expect(page.locator("#rates-target")).to_be_visible()
     expect(rate_input(page, "EUR")).to_be_visible()
@@ -145,6 +140,7 @@ def test_no_inverted_average_rate_link_for_a_zero_rate(stub, open_trip):
         ),
     )
     page = open_trip("balances")
+    open_rates(page)
 
     expect(rate_input(page, "EUR")).to_be_visible()
     expect(page.locator("#cur-total .rate-average")).to_have_count(0)
