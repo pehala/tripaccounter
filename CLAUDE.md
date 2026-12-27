@@ -83,7 +83,7 @@ make test            # everything: tests/backend, tests/frontend, tests/tools
 TA_TEST_DATABASE_URL=postgresql+psycopg://postgres:postgres@localhost:5432/postgres \
   make test_backend  # the backend suite against a Postgres server, as CI also runs it
 make lint            # ruff check + format check + uv lock --check
-make coverage        # tests/backend + tests/tools with coverage: report + coverage.json
+make coverage        # tests/backend + tests/tools with coverage: fails under 95% total
 make openapi         # regenerate the committed openapi.json from app.openapi()
 make openapi-check   # what CI runs: fails if that file is stale
 make migration m="add foo"  # alembic revision --autogenerate against the models

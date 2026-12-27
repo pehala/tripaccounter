@@ -53,8 +53,8 @@ trace_frontend:  ## rerun the tests the last run failed, keeping a trace of each
 test_tools:      ## the test tooling itself: the mock API engine
 	$(RUN) pytest tests/tools -q
 
-coverage:        ## tests/backend + tests/tools with coverage: missing lines, coverage.json for CI
-	$(RUN) pytest tests/backend tests/tools -q --cov --cov-report=term-missing --cov-report=json:coverage.json
+coverage:        ## tests/backend + tests/tools with coverage: missing lines, fails under 95% total
+	$(RUN) pytest tests/backend tests/tools -q --cov --cov-report=term-missing
 
 lint:            ## ruff check + format check + lockfile check + i18n catalog check
 	$(RUN) ruff check $(FILES)
@@ -92,4 +92,4 @@ openapi-check:   ## fail if the committed openapi.json is stale or untracked
 	  exit 1; }
 
 clean:
-	rm -rf .venv .pytest_cache .ruff_cache **/__pycache__ dev.db .coverage coverage.json coverage.md
+	rm -rf .venv .pytest_cache .ruff_cache **/__pycache__ dev.db .coverage

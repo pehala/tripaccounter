@@ -11,5 +11,3 @@ test-results/
 deploy/*.env
 node_modules/
 .coverage
-coverage.json
-coverage.md
