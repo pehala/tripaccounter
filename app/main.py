@@ -11,6 +11,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.base import BaseHTTPMiddleware
+from starlette.staticfiles import NotModifiedResponse
 
 from app.config import Settings
 from app.routers import (
@@ -94,6 +95,16 @@ async def handle_unexpected(request: Request, exc: Exception) -> JSONResponse:
     return JSONResponse(status_code=500, content=InternalError(ref).to_wire())
 
 
+def revalidated(request: Request, response: Response) -> Response:
+    """Answer with `response`, or an empty 304 when the client already holds its ETag.
+
+    Starlette decides, exactly as it does for the static files.
+    """
+    if StaticFiles().is_not_modified(response.headers, request.headers):
+        return NotModifiedResponse(response.headers)
+    return response
+
+
 class ETagMiddleware(BaseHTTPMiddleware):
     """Give every `/api/v1` GET response an ETag so a client can revalidate instead of refetching.
 
@@ -116,14 +127,14 @@ class ETagMiddleware(BaseHTTPMiddleware):
         headers["etag"] = etag
         headers["cache-control"] = "no-cache"
 
-        if request.headers.get("if-none-match") == etag:
-            headers.pop("content-length", None)
-            return Response(status_code=304, headers=headers)
-        return Response(
-            content=body,
-            status_code=response.status_code,
-            headers=headers,
-            media_type=response.media_type,
+        return revalidated(
+            request,
+            Response(
+                content=body,
+                status_code=response.status_code,
+                headers=headers,
+                media_type=response.media_type,
+            ),
         )
 
 
@@ -163,9 +174,7 @@ def add_index_routes(app: FastAPI, index_file: Path, asset_prefix: str) -> None:
 
     def index_response(request: Request) -> Response:
         """Answer with the page, or an empty 304 when the client already holds it."""
-        if request.headers.get("if-none-match") == etag:
-            return Response(status_code=304, headers=headers)
-        return Response(content=body, headers=headers, media_type="text/html")
+        return revalidated(request, Response(content=body, headers=headers, media_type="text/html"))
 
     async def index_root(request: Request) -> Response:
         """Serve the frontend's index page at the site root."""

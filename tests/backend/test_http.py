@@ -68,6 +68,22 @@ def test_api_get_repeated_with_its_etag_is_an_empty_304(client, trip_url):
     assert "content-length" not in second.headers
 
 
+@pytest.mark.parametrize(
+    "if_none_match",
+    [
+        pytest.param("W/{etag}", id="weakened-by-a-compressing-proxy"),
+        pytest.param('"stale", W/{etag}', id="one-of-a-list"),
+    ],
+)
+def test_api_get_revalidates_by_weak_comparison(client, trip_url, if_none_match):
+    """A tag marked `W/`, alone or in a list, still revalidates to a 304."""
+    etag = client.get(trip_url).headers["etag"]
+
+    response = client.get(trip_url, headers={"if-none-match": if_none_match.format(etag=etag)})
+
+    assert response.status_code == 304
+
+
 def test_api_etag_changes_after_a_write(client, trip_url):
     """A write moves the ETag, so a client holding the old one gets the new body."""
     before = client.get(f"{trip_url}").headers["etag"]

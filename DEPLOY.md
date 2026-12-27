@@ -156,66 +156,24 @@ in the way.
 
 ### 6.1 The site
 
-`/etc/nginx/conf.d/tripaccounter.conf`:
+The site is [`deploy/tripaccounter.nginx.conf`](deploy/tripaccounter.nginx.conf). It
+serves plain HTTP until a certificate is set up (§6.3). It needs the brotli module:
+`nginx-mod-brotli` on Fedora, `libnginx-mod-http-brotli-filter` on Debian.
 
-```nginx
-proxy_cache_path /var/cache/nginx/tripaccounter levels=1:2
-                 keys_zone=tripaccounter:10m max_size=256m inactive=365d;
-
-upstream tripaccounter {
-    server 127.0.0.1:8000;
-    keepalive 16;
-}
-
-server {
-    listen 443 ssl;
-    http2 on;
-    server_name trips.example.internal;
-
-    ssl_certificate     /etc/pki/tripaccounter/fullchain.pem;
-    ssl_certificate_key /etc/pki/tripaccounter/privkey.pem;
-    ssl_protocols       TLSv1.2 TLSv1.3;
-
-    # 208 KB of ES modules, uncompressed at the source. This is the single
-    # biggest win on a cold load and the app does not do it.
-    gzip             on;
-    gzip_vary        on;
-    gzip_min_length  1024;
-    gzip_types       text/css application/javascript application/json image/svg+xml;
-
-    # Versioned static assets: the build id in the path is the cache key.
-    location ~ ^/s/[^/]+/ {
-        proxy_pass http://tripaccounter;
-        proxy_http_version 1.1;
-        proxy_set_header Connection "";
-
-        add_header Cache-Control "public, max-age=31536000, immutable" always;
-
-        proxy_cache        tripaccounter;
-        proxy_cache_valid  200 365d;
-        add_header X-Cache-Status $upstream_cache_status;
-    }
-
-    # index.html, /t/{slug}, /api/v1 — revalidated, never cached here.
-    location / {
-        proxy_pass http://tripaccounter;
-        proxy_http_version 1.1;
-        proxy_set_header Connection "";
-        proxy_set_header Host              $host;
-        proxy_set_header X-Real-IP         $remote_addr;
-        proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-    }
-}
-
-server {
-    listen 80;
-    server_name trips.example.internal;
-    return 301 https://$host$request_uri;
-}
+```bash
+sudo install -m644 deploy/tripaccounter.nginx.conf /etc/nginx/conf.d/tripaccounter.conf
 ```
 
-### 6.2 Why the cache block looks like that
+Set the `listen` address to the host's VPN address, then `server_name`. If nginx can
+start before the VPN interface is up, set `net.ipv4.ip_nonlocal_bind=1`. On an
+SELinux host, let nginx reach the app:
+
+```bash
+sudo setsebool -P httpd_can_network_connect 1
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+### 6.2 Why it looks like that
 
 - **The `location` regex is the entire safety mechanism.** `immutable` attaches to
   the versioned prefix and to nothing else, so `index.html` — matched by `location /`
@@ -223,19 +181,11 @@ server {
   id, and a browser that cached it forever could never learn about a new one.
 - **`[^/]+`, not `[0-9a-f]+`.** A build id may be an image tag or a release name, not
   only a git sha.
-- **`always`** puts the header on a `304` as well as a `200`. Starlette answers
-  `If-None-Match` from under the prefix; a revalidation that gets through should
-  refresh the freshness lifetime rather than leave the stored response without one.
-- **No `proxy_hide_header`.** The app sends no `Cache-Control` on static files, so
-  there is nothing to suppress and `add_header` cannot produce a duplicate. It does
-  send `no-cache` on `index.html` and on `/api/v1`, which is why neither location
-  adds a header of its own.
-- **`proxy_cache` is the optional half.** It spares uvicorn from cold clients — first
-  visit, cleared cache, fresh deploy. Drop it and browser caching still works
-  completely; the `add_header` line is the part that matters.
-- **`/api/v1` is never proxy-cached.** It carries `Cache-Control: no-cache` and an
-  `ETag` computed per response (`ETagMiddleware`), which is revalidation, not
-  caching. `location /` adds nothing and passes it through.
+- **`add_header` covers successes and `304`s only**, so a `404` or `502` from a deploy
+  in progress stays out of the year-long cache.
+- **The app sends `no-cache`** on `index.html` and on `/api/v1`, so `location /` adds
+  no header of its own.
+- **Brotli and gzip together.** Browsers accept brotli over HTTPS only.
 
 ### 6.3 Certificates
 
@@ -247,7 +197,8 @@ workable routes:
 | **Let's Encrypt over DNS-01** — `certbot certonly --dns-<provider> -d trips.example.internal` | The name lives in a DNS zone you control. Real chain, automatic renewal, no inbound exposure. |
 | **Internal CA** — your own root, distributed to the devices on the VPN | No public DNS at all. You own the renewal calendar. |
 
-Point `ssl_certificate`/`ssl_certificate_key` at whichever you picked, and have
+Then change `listen` to `10.8.0.1:443 ssl`, add `http2 on;` (nginx ≥ 1.25.1),
+point `ssl_certificate`/`ssl_certificate_key` at whichever you picked, and have
 renewal reload nginx.
 
 ## 7. Verify
@@ -255,17 +206,17 @@ renewal reload nginx.
 ```bash
 systemctl --user status postgres.service tripaccounter.service
 curl -sS http://127.0.0.1:8000/api/v1/trips            # app, direct
-curl -sS https://trips.example.internal/api/v1/trips   # through nginx
+curl -sS http://trips.example.internal/api/v1/trips   # through nginx
 
 # the asset URL the page actually references, and its headers
-curl -sI https://trips.example.internal/ | grep -i cache-control        # expect: no-cache
-curl -s  https://trips.example.internal/ | grep -o '/s/[^"]*app.js'
-curl -sI https://trips.example.internal/s/<build-id>/js/app.js | grep -i 'cache-control\|x-cache'
+curl -sI http://trips.example.internal/ | grep -i cache-control        # expect: no-cache
+curl -s  http://trips.example.internal/ | grep -o '/s/[^"]*app.js'
+curl -sI http://trips.example.internal/s/<build-id>/js/app.js | grep -i cache-control
 ```
 
 The last one must say `public, max-age=31536000, immutable`. The first must not.
 
-From outside the VPN, `curl https://trips.example.internal/` must not connect at all
+From outside the VPN, `curl http://trips.example.internal/` must not connect at all
 — if it does, the perimeter is not where you think it is.
 
 ### 7.1 Install on a phone
@@ -384,5 +335,4 @@ Everything below runs as the deploying user; `systemctl` and `journalctl` take
 | `podman auto-update` did not update the app | `podman auto-update --dry-run`. `Image=` must be fully qualified and the container must carry the `io.containers.autoupdate` label (`podman inspect tripaccounter-app`) — a local `localhost/` image is never updated. `journalctl --user -u podman-auto-update.service` shows a rollback. |
 | `tripaccounter.service` restart-loops | `podman logs tripaccounter-app` — an alembic failure surfaces here, before uvicorn ever binds. |
 | Frontend serves an old build after a deploy | `curl -s https://host/ \| grep -o '/s/[^"]*app.js'` — if the build id is current, the browser is holding `index.html` itself, which means something overrode its `Cache-Control: no-cache` in `location /`. |
-| `X-Cache-Status: MISS` on every request | `proxy_cache_path` missing from the http context, or `/var/cache/nginx/tripaccounter` not writable by nginx. |
 | Assets have no `Cache-Control` | The image was built without `BUILD_ID`, so the assets are at `/js/...` and never match the `/s/` location. `podman inspect tripaccounter-app --format '{{.Config.Env}}'` shows `TA_BUILD_ID`. |
