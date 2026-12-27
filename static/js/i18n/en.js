@@ -257,9 +257,7 @@ export default {
   'setup.timezone_label': 'Time zone',
   'setup.dates_placeholder': 'not set',
 
-  'install.title': 'App',
   'install.link': 'Install the app',
-  'install.hint': 'Adds Trip Accounter to your home screen.',
   'install.manual': 'Open the browser menu and choose “Install app” or “Add to Home screen”.',
 
   'err.required': 'Give it a name.',

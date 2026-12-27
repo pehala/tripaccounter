@@ -64,8 +64,8 @@ static/
     │                     toggle: a sidebar link, a map pin, a field in error
     ├── filter.js         itemMatches() — the one needle matcher, shared by the
     │                     item feed and the map
-    ├── install.js        useInstall(): keeps the browser's install offer for the Setup
-    │                     tab's link, and knows when the page runs as the app
+    ├── install.js        useInstall(): keeps the browser's install offer for the
+    │                     settings menu, and knows when the page runs as the app
     ├── days.js           isBeforeTrip() — which days fold into "Before the trip",
     │                     shared by the item feed and the statistics page
     ├── tiles.js          the basemap URL, its zoom ceiling and its attribution
@@ -92,13 +92,12 @@ static/
     │       ├── PeopleSection.js  WalletsSection.js
     │       ├── CurrenciesSection.js  CountriesSection.js
     │       ├── LabelsSection.js
-    │       ├── TripSection.js  name / note / dates / link / export / archive
-    │       └── InstallSection.js  the install link; absent inside the installed app
+    │       └── TripSection.js  name / note / dates / link / export / archive
     └── components/
         ├── Shell.js        the one piece of chrome every route shares, app.js
         │                   renders it once around whichever view is current; holds
         │                   the Flash, so a message shows on any route
-        ├── ThemeLangMenu.js  language + theme, lives only in Shell
+        ├── ThemeLangMenu.js  language, theme, install; lives only in Shell
         ├── Loading.js      one spinner, everywhere a store field isn't ready yet
         ├── CollapsibleSection.js  one card, folded unless `defaultOpen`, which is read
         │                          once at mount; Bootstrap owns the state from there
@@ -375,8 +374,8 @@ tests/frontend/
 │   ├── conftest.py      helpers and the before-trip page fixture they share
 │   └── test_*.py
 ├── setup/               the Setup tab's suites: add/rename (test_crud.py) and
-│   ├── conftest.py      delete + confirmation (test_delete.py), the install
-│   │                   link (test_install.py), sharing setup_card
+│   ├── conftest.py      delete + confirmation (test_delete.py), sharing
+│   │                   setup_card
 │   └── test_*.py
 └── test_*.py
 ```

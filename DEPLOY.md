@@ -221,8 +221,8 @@ From outside the VPN, `curl http://trips.example.internal/` must not connect at 
 
 ### 7.1 Install on a phone
 
-On the VPN, open the site in Chrome on Android, go to a trip's **Setup** tab
-(**Nastavení**) and tap **Install the app**. The browser menu's *Install app* / *Add to
+On the VPN, open the site in Chrome on Android, open the **Settings**
+menu (**Nastavení**) in the top bar and tap **Install the app**. The browser menu's *Install app* / *Add to
 Home screen* does the same.
 
 The phone must trust the certificate (§6.3). A Let's Encrypt one works as is; with an
