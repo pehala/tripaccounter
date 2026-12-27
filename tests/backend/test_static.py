@@ -59,6 +59,15 @@ def test_index_with_a_matching_etag_returns_an_empty_304(client):
     assert response.content == b""
 
 
+def test_index_revalidates_a_weakened_etag(client):
+    """A compressing proxy marks the tag `W/`; the repeat load is still a 304."""
+    etag = client.get("/").headers["etag"]
+
+    response = client.get("/", headers={"if-none-match": f"W/{etag}"})
+
+    assert response.status_code == 304
+
+
 # --- no build id: today's behaviour ------------------------------------------------
 
 
