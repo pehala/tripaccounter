@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 
 // Chromium offers installation once per page load, through an event that arrives
-// whether or not the Setup tab is open. This module is in app.js's static import
+// whether or not the settings menu is open. This module is in app.js's static import
 // graph, so it is listening before the page finishes loading, and it keeps the offer.
 let offer = null;
 let installed = window.matchMedia('(display-mode: standalone)').matches;
@@ -10,7 +10,7 @@ const listeners = new Set();
 function notify() { listeners.forEach((fn) => fn()); }
 
 window.addEventListener('beforeinstallprompt', (e) => {
-  e.preventDefault(); // the Setup tab's link is the offer, not a banner over the page
+  e.preventDefault(); // the settings menu's item is the offer, not a banner over the page
   offer = e;
   notify();
 });

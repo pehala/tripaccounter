@@ -2,16 +2,21 @@ import { useState } from 'preact/hooks';
 import { html } from '../h.js';
 import { t, LANGS, getLocale, setLocale } from '../i18n/index.js';
 import { date, dateTime } from '../fmt.js';
+import { useInstall } from '../install.js';
 
 function currentTheme() {
   return document.documentElement.dataset.bsTheme === 'dark' ? 'dark' : 'light';
 }
 
-// Language + theme controls, identical on every page (trip list, new-trip form,
+// Language, theme and install controls, identical on every page (trip list, new-trip form,
 // every trip tab) — not tied to a trip being loaded. `version` is the running build
 // ({ version, built_at }) or null; the menu ends with it when there is one.
+// The install item is absent inside the installed app. Where the browser has made no
+// install offer, the item explains how to install from the browser's own menu.
 export function ThemeLangMenu({ version }) {
   const [theme, setTheme] = useState(currentTheme());
+  const { installed, install } = useInstall();
+  const [manual, setManual] = useState(false);
   const locale = getLocale();
 
   function toggleTheme() {
@@ -21,6 +26,12 @@ export function ThemeLangMenu({ version }) {
     const bar = document.querySelector('meta[name=theme-color]');
     bar.content = bar.dataset[next];
     setTheme(next);
+  }
+
+  function onInstall(e) {
+    if (install()) return;
+    e.stopPropagation(); // Bootstrap closes the menu on a click; the directions show in it
+    setManual(true);
   }
 
   return html`
@@ -43,6 +54,16 @@ export function ThemeLangMenu({ version }) {
             ${theme === 'dark' ? t('theme.light') : t('theme.dark')}
           </button>
         </li>
+        ${!installed && html`
+          <li>
+            <button class="dropdown-item" type="button" onClick=${onInstall}>
+              <i class="bi bi-phone me-2"></i>${t('install.link')}
+            </button>
+          </li>
+          ${manual && html`
+            <li><span class="dropdown-item-text small" role="status">${t('install.manual')}</span></li>
+          `}
+        `}
         ${version?.version && html`
           <li><hr class="dropdown-divider" /></li>
           <li>
