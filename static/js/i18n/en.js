@@ -127,6 +127,8 @@ export default {
   'item.cancel': 'Cancel',
   'item.delete': 'Delete',
   'item.delete_confirm': 'Delete this expense?',
+  'item.discard_confirm': 'Close without saving? What you entered will be lost.',
+  'item.saved': '{name} saved.',
 
   'transfer.new_title': 'New transfer',
   'transfer.edit_title': 'Editing transfer',

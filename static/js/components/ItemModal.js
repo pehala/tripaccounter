@@ -145,6 +145,8 @@ export function ItemModal({ trip, labels, entry, onClose }) {
   const [previewFailed, setPreviewFailed] = useState(false);
   const [previewError, setPreviewError] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [savedName, setSavedName] = useState(null);
+  const dirty = useRef(false); // edited since it opened or was last saved
 
   useEffect(() => {
     const el = modalRef.current;
@@ -153,14 +155,22 @@ export function ItemModal({ trip, labels, entry, onClose }) {
     const onHidden = () => onClose();
     // Bootstrap focuses the dialog itself; a new expense starts at its amount.
     const onShown = () => { if (!isEdit) el.querySelector('input[name="amount"]')?.focus(); };
+    // Backdrop, Esc, the X and Cancel all pass here; a save closes by unmounting instead.
+    const onHide = (e) => { if (dirty.current && !window.confirm(t('item.discard_confirm'))) e.preventDefault(); };
+    el.addEventListener('hide.bs.modal', onHide);
     el.addEventListener('hidden.bs.modal', onHidden);
     el.addEventListener('shown.bs.modal', onShown);
     return () => {
       el.removeEventListener('shown.bs.modal', onShown);
+      el.removeEventListener('hide.bs.modal', onHide);
       el.removeEventListener('hidden.bs.modal', onHidden);
       bsRef.current.hide();
     };
   }, []);
+
+  // The form's own input event marks it edited; the split mode and a label's remove button
+  // fire none, so their handlers do it themselves.
+  function markDirty() { dirty.current = true; }
 
   function set(patch) { setState((s) => ({ ...s, ...patch })); }
   function setT(patch) { setTState((s) => ({ ...s, ...patch })); }
@@ -212,6 +222,7 @@ export function ItemModal({ trip, labels, entry, onClose }) {
   }
 
   function changeMode(mode) {
+    markDirty();
     set({ splitMode: mode });
     firePreview({ splitMode: mode, shares: buildSharesFor(mode, state.included, state.weights, state.exacts) });
   }
@@ -313,6 +324,7 @@ export function ItemModal({ trip, labels, entry, onClose }) {
     const form = e.target.closest('form');
     if (form && !form.reportValidity()) return;
     setSaving(true);
+    setSavedName(null);
     setFieldErrors({});
     try {
       if (kind === 'item') {
@@ -336,6 +348,9 @@ export function ItemModal({ trip, labels, entry, onClose }) {
       invalidateMoneyViews();
       if (again && !isEdit && kind === 'item') {
         set({ name: '', amount: '', labels: [], preview: null });
+        dirty.current = false;
+        setSavedName(state.name.trim());
+        modalRef.current.querySelector('input[name="amount"]').focus();
       } else {
         onClose();
       }
@@ -388,7 +403,7 @@ export function ItemModal({ trip, labels, entry, onClose }) {
   return html`
     <div class="modal fade" ref=${modalRef} tabindex="-1">
       <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-fullscreen-sm-down">
-        <form class="modal-content" onSubmit=${(e) => save(e, false)}>
+        <form class="modal-content" onInput=${markDirty} onSubmit=${(e) => save(e, false)}>
           <div class="modal-header py-2 ${isEdit && kind === 'item' ? 'bg-warning-subtle border-warning-subtle' : ''}">
             <h2 class="modal-title h6 mb-0 d-flex align-items-center gap-2">
               <i class="bi ${isEdit ? 'bi-pencil' : 'bi-plus-circle'}"></i>
@@ -419,6 +434,9 @@ export function ItemModal({ trip, labels, entry, onClose }) {
             `}
 
             ${kind === 'item' && html`
+            <div class="small text-success item-saved" role="status">${savedName && html`
+              <div class="pb-2"><i class="bi bi-check-circle"></i> ${t('item.saved', { name: savedName })}</div>
+            `}</div>
             ${settled && html`<div class="alert alert-secondary py-2 px-3 small settled-hint">${t('settlement.locked_hint')}</div>`}
             <div class="input-group input-group-lg mb-3">
               <input class="form-control num text-end fw-semibold ${fieldErrors.amount ? 'is-invalid' : ''}" name="amount"
@@ -457,7 +475,7 @@ export function ItemModal({ trip, labels, entry, onClose }) {
 
             <div class="my-3">
               <label class="form-label small mb-1">${t('item.labels_label')}</label>
-              <${LabelInput} value=${state.labels} onChange=${(v) => set({ labels: v })}
+              <${LabelInput} value=${state.labels} onChange=${(v) => { markDirty(); set({ labels: v }); }}
                              suggestions=${labels.map((l) => l.name)} listId="trip-labels" />
               <div class="form-text">${t('item.labels_hint')}</div>
             </div>

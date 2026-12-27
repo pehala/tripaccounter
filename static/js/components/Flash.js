@@ -3,7 +3,7 @@ import { html } from '../h.js';
 import { t } from '../i18n/index.js';
 
 // Module-level pub-sub so any view can push a flash without prop-drilling;
-// <${Flash}/> is mounted once (Trip.js) and re-renders on push/dismiss.
+// <${Flash}/> is mounted once (Shell.js) and re-renders on push/dismiss.
 let seq = 0;
 let messages = [];
 const listeners = new Set();

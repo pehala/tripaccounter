@@ -3,6 +3,7 @@ import { html } from '../h.js';
 import { t } from '../i18n/index.js';
 import { api } from '../api.js';
 import { asset } from '../assets.js';
+import { Flash } from './Flash.js';
 import { ThemeLangMenu } from './ThemeLangMenu.js';
 
 // Trips come back newest-first (backend orders by created_at desc), so the
@@ -69,6 +70,7 @@ export function Shell({ children }) {
         <${ThemeLangMenu} version=${version} />
       </div>
     </nav>
+    <${Flash} />
     ${children}
   `;
 }

@@ -96,7 +96,8 @@ static/
     │       └── InstallSection.js  the install link; absent inside the installed app
     └── components/
         ├── Shell.js        the one piece of chrome every route shares, app.js
-        │                   renders it once around whichever view is current
+        │                   renders it once around whichever view is current; holds
+        │                   the Flash, so a message shows on any route
         ├── ThemeLangMenu.js  language + theme, lives only in Shell
         ├── Loading.js      one spinner, everywhere a store field isn't ready yet
         ├── CollapsibleSection.js  one card, folded unless `defaultOpen`, which is read
@@ -122,7 +123,8 @@ static/
         ├── ItemModal.js    Expense/Transfer switch + two modes, one component;
         │                   amount, name, payer, split and labels first, the rest under
         │                   *More details* — folded for a new expense, open on an edit
-        │                   and whenever the server refuses a field inside it
+        │                   and whenever the server refuses a field inside it;
+        │                   closing it with unsaved edits asks first
         ├── TransferFields.js  wallet selects, the from/to amount+currency pairs
         ├── SplitEditor.js  mode switch, weights/amounts, calls preview-split
         ├── LabelInput.js   space/comma-separated chips
@@ -233,7 +235,10 @@ Note the dashed arrow: **a write is followed by a re-read, never by a local muta
    `fmt.parse(text)` turns whatever the user typed in the current locale (`18 400,50`,
    `18,400.50`, `18400,5`) into canonical form before it is sent — for `amount`,
    weights, exact shares, `default_weight`, `lat`, `lon`. The server knows no
-   separators; the client knows exactly one locale.
+   separators; the client knows exactly one locale, with one allowance: a phone keypad
+   follows the device's region, so where the comma groups, a lone comma that cannot be
+   grouping thousands is the decimal separator — `13,50` is `13.50`, `0,007` is `0.007`,
+   `1,350` stays 1350.
 
 5. **Unknown fields are ignored**, so a backend addition can never break a view. This
    is what let the backend ship ahead of the frontend, and it stays true afterwards.

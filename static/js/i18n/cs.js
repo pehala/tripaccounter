@@ -131,6 +131,8 @@ export default {
   'item.cancel': 'Zrušit',
   'item.delete': 'Smazat',
   'item.delete_confirm': 'Smazat tento výdaj?',
+  'item.discard_confirm': 'Zavřít bez uložení? Zadané údaje se ztratí.',
+  'item.saved': 'Uloženo: {name}.',
 
   'transfer.new_title': 'Nový převod',
   'transfer.edit_title': 'Úprava převodu',

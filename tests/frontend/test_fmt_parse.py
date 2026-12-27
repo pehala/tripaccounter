@@ -2,7 +2,8 @@
 
 Locale text becomes a canonical decimal string: en `18,400.50` -> `18400.50`, cs
 `18 400,50` -> `18400.50` with either a plain or a non-breaking space as the group
-separator; garbage, multi-dot, empty or missing input parse to null.
+separator; a lone comma that cannot group thousands is a decimal in en too; garbage,
+multi-dot, empty or missing input parse to null.
 """
 
 import pytest
@@ -14,6 +15,12 @@ import pytest
         pytest.param("18,400.50", "en", "18400.50", id="en-grouped"),
         pytest.param("1,000", "en", "1000", id="en-thousands"),
         pytest.param("18400.5", "en", "18400.5", id="en-plain"),
+        pytest.param("13,50", "en", "13.50", id="en-comma-two-decimals"),
+        pytest.param("13,5", "en", "13.5", id="en-comma-one-decimal"),
+        pytest.param("-13,50", "en", "-13.50", id="en-comma-negative"),
+        pytest.param("0,007", "en", "0.007", id="en-comma-rate-below-one"),
+        pytest.param("1,350", "en", "1350", id="en-comma-one-thousands-group"),
+        pytest.param("1,234,567", "en", "1234567", id="en-comma-two-thousands-groups"),
         pytest.param("-5", "en", "-5", id="en-negative"),
         pytest.param("18 400,50", "cs", "18400.50", id="cs-grouped"),
         pytest.param("18\u00a0400,50", "cs", "18400.50", id="cs-grouped-nbsp"),

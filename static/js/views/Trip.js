@@ -10,7 +10,6 @@ import { Stays } from './Stays.js';
 import { Stats } from './Stats.js';
 import { Map } from './Map.js';
 import { Setup } from './Setup.js';
-import { Flash } from '../components/Flash.js';
 import { Loading } from '../components/Loading.js';
 
 const TABS = [
@@ -74,7 +73,6 @@ export function Trip({ slug, tab }) {
   ].join(' · ');
 
   return html`
-    <${Flash} />
     <header class="bg-body">
       <div class="container d-flex align-items-baseline column-gap-2 flex-wrap pt-3 pb-1">
         <h1 class="h5 mb-0">${trip.name}</h1>
