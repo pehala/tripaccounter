@@ -52,6 +52,11 @@ export function signed(value, locale) {
   return value > 0 ? `+${money(value, locale)}` : money(value, locale);
 }
 
+// "13,50" where a comma groups: phone keypads follow the device's region, not the page's
+// language, so a lone comma that cannot be grouping thousands is a decimal separator.
+const LONE_COMMA = /^-?[0-9]+,[0-9]+$/;
+const ONE_THOUSANDS_GROUP = /^-?[1-9][0-9]{0,2},[0-9]{3}$/;
+
 // Canonical grammar the API accepts: "-?[0-9]+(.[0-9]{1,4})?". Turns whatever the
 // user typed in the current locale into that shape, or null if it cannot.
 export function parse(text, locale) {
@@ -61,8 +66,12 @@ export function parse(text, locale) {
   const decimalSep = new Intl.NumberFormat(locale).format(1.1)[1];
   // Any run of whitespace (plain, non-breaking, narrow non-breaking) is a grouping separator.
   let cleaned = trimmed.replace(/\s+/gu, '');
-  if (decimalSep === '.') cleaned = cleaned.replace(/,/g, '');
-  else cleaned = cleaned.split(decimalSep).join('.');
+  if (decimalSep === '.') {
+    const isDecimal = LONE_COMMA.test(cleaned) && !ONE_THOUSANDS_GROUP.test(cleaned);
+    cleaned = cleaned.replace(/,/g, isDecimal ? '.' : '');
+  } else {
+    cleaned = cleaned.split(decimalSep).join('.');
+  }
   if (!/^-?[0-9]+(\.[0-9]+)?$/.test(cleaned)) return null;
   return cleaned;
 }

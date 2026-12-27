@@ -6,13 +6,43 @@ re-read GET /items returns the item and the row appears; a row's Edit button -> 
 clicking the row itself opens nothing,
 prefilled, header amber; PATCH sends the built body; Delete removes it; "Save &
 add another" keeps the modal open, clears name and amount, and holds date, payer
-and currency.
+and currency; closing a modal with unsaved edits asks first.
 """
 
 import pytest
 from playwright.sync_api import expect
 
 from tests.frontend.conftest import expand_split, open_details
+
+
+def type_a_name(modal):
+    """Type into the name field."""
+    modal.locator('input[name="name"]').fill("Taxi")
+
+
+def pick_shares(modal):
+    """Switch the split mode, a button that fires no input event."""
+    expand_split(modal)
+    modal.get_by_role("button", name="Shares", exact=True).click()
+
+
+def fill_a_transfer(modal):
+    """Switch to a transfer and type its first amount."""
+    modal.get_by_role("button", name="Transfer", exact=True).click()
+    modal.locator('input[inputmode="decimal"]').first.fill("50")
+
+
+@pytest.fixture
+def dialogs(page):
+    """Dismiss every native dialog; return their messages, growing live."""
+    messages = []
+
+    def dismiss(dialog):
+        messages.append(dialog.message)
+        dialog.dismiss()
+
+    page.on("dialog", dismiss)
+    return messages
 
 
 def test_save_posts_the_built_body_and_the_row_appears(items_page, new_item_modal, count_requests):
@@ -185,7 +215,7 @@ def test_delete_dismissed_keeps_the_modal_and_sends_nothing(
 def test_save_and_add_another_keeps_modal_open_and_resets_only_name_and_amount(
     new_item_modal, count_requests
 ):
-    """'Save & add another' posts once, clears name and amount, keeps the modal and the payer."""
+    """'Save & add another' posts once, says so, and is ready at the amount with the payer kept."""
     new_item_modal.locator('input[name="name"]').fill("Coffee")
     new_item_modal.locator('input[name="amount"]').fill("500")
     new_item_modal.locator('label[for="pay-3"]').click()
@@ -198,6 +228,58 @@ def test_save_and_add_another_keeps_modal_open_and_resets_only_name_and_amount(
     expect(new_item_modal).to_have_count(1)
     expect(new_item_modal.locator('input[name="amount"]')).to_have_value("")
     expect(new_item_modal.locator("#pay-3")).to_be_checked()
+    expect(new_item_modal.locator('input[name="amount"]')).to_be_focused()
+    expect(new_item_modal.get_by_role("status")).to_have_text("Coffee saved.")
+
+
+# ---- Closing with unsaved edits ------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "edit",
+    [
+        pytest.param(type_a_name, id="typed-name"),
+        pytest.param(pick_shares, id="split-mode"),
+        pytest.param(fill_a_transfer, id="transfer"),
+    ],
+)
+def test_closing_an_edited_modal_asks_and_a_refusal_keeps_it(new_item_modal, dialogs, edit):
+    """A backdrop click on an edited form asks once; declining leaves the form open."""
+    edit(new_item_modal)
+
+    new_item_modal.click(position={"x": 5, "y": 5})
+
+    expect(new_item_modal).to_be_visible()
+    assert dialogs == ["Close without saving? What you entered will be lost."]
+
+
+def test_confirming_the_discard_closes_the_modal(page, new_item_modal):
+    """Accepting the question closes the edited form."""
+    page.once("dialog", lambda dialog: dialog.accept())
+    type_a_name(new_item_modal)
+
+    new_item_modal.click(position={"x": 5, "y": 5})
+
+    expect(page.locator(".modal")).to_have_count(0)
+
+
+def test_closing_an_untouched_modal_asks_nothing(page, new_item_modal, dialogs):
+    """A form nobody edited closes on a backdrop click without a question."""
+    new_item_modal.click(position={"x": 5, "y": 5})
+
+    expect(page.locator(".modal")).to_have_count(0)
+    assert dialogs == []
+
+
+def test_saving_an_edited_modal_asks_nothing(page, new_item_modal, dialogs):
+    """A successful save closes the form it was typed into without the discard question."""
+    type_a_name(new_item_modal)
+    new_item_modal.locator('input[name="amount"]').fill("500")
+
+    new_item_modal.get_by_role("button", name="Save", exact=True).click()
+
+    expect(page.locator(".modal")).to_have_count(0)
+    assert dialogs == []
 
 
 # ---- More details --------------------------------------------------------------

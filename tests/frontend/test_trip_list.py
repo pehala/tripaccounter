@@ -2,7 +2,7 @@
 
 One card per trip from GET /trips, empty
 state when there are none; TripNew posts the people/currencies/countries block
-in one request and routes to the slug the stub returns.
+in one request and routes to the slug the stub returns, or shows why it was refused.
 """
 
 import pytest
@@ -104,3 +104,16 @@ def test_submit_posts_people_currencies_and_countries(submitted_form, posted_tri
 def test_submit_routes_to_the_slug_the_server_minted(submitted_form, mockserver):
     """After a 201, the app routes to the trip page of the slug in the response."""
     expect(submitted_form).to_have_url(f"{mockserver}/t/new-trip-slug")
+
+
+def test_a_refusal_with_no_field_shows_on_the_new_trip_form(stub, new_trip_form):
+    """A failed create that names no field shows its message, and the form keeps what was typed."""
+    refused = {"error": {"code": "internal_error", "params": {"ref": "7f3a"}}}
+    stub("**/api/v1/trips", lambda request: (500, refused), method="POST")
+    name = new_trip_form.get_by_placeholder("Trip name", exact=True)
+    name.fill("Norway 2027")
+
+    new_trip_form.get_by_role("button", name="Create trip").click()
+
+    expect(new_trip_form.locator(".alert-danger")).to_contain_text("Reference: 7f3a.")
+    expect(name).to_have_value("Norway 2027")
