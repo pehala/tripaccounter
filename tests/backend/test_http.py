@@ -38,8 +38,8 @@ def test_delete_returns_204_with_empty_body(client, trip_url):
     assert response.content == b""
 
 
-def test_unhandled_exception_is_500_with_ref(client, trip, monkeypatch):
-    """An unhandled exception becomes a 500 internal_error carrying a `ref`."""
+def test_unhandled_exception_is_500_with_ref(client, trip, monkeypatch, caplog):
+    """An unhandled exception is a 500 whose `ref` finds the request and the cause in the log."""
 
     def boom(*_args, **_kwargs):
         raise RuntimeError("kaboom")
@@ -52,7 +52,9 @@ def test_unhandled_exception_is_500_with_ref(client, trip, monkeypatch):
     assert response.status_code == 500
     body = response.json()
     assert body["error"]["code"] == "internal_error"
-    assert "ref" in body["error"]["params"]
+    ref = body["error"]["params"]["ref"]
+    assert f"unhandled error ref={ref} GET /api/v1/trips" in caplog.text
+    assert "RuntimeError: kaboom" in caplog.text
 
 
 def test_api_get_repeated_with_its_etag_is_an_empty_304(client, trip_url):

@@ -3,8 +3,7 @@ import { html } from '../../h.js';
 import { reload } from '../../store.js';
 import { t } from '../../i18n/index.js';
 import { api, attempt } from '../../api.js';
-import { pushFlash } from '../../components/Flash.js';
-import { errText } from '../../components/errText.js';
+import { flashError } from '../../components/errText.js';
 import { EditableValue } from '../../components/EditableValue.js';
 import { FieldError } from '../../components/FieldError.js';
 import { AddToggle } from '../../components/AddToggle.js';
@@ -25,7 +24,7 @@ function CurrencyRow({ currency, slug, locale, settled }) {
   async function remove() {
     if (!window.confirm(t('setup.delete_confirm', { name: currency.code }))) return;
     const err = await attempt(api.del(`/trips/${slug}/currencies/${currency.id}`));
-    if (err) pushFlash(errText(err, locale));
+    if (err) flashError(err, locale);
     else await reload('trip');
   }
 

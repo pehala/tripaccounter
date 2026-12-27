@@ -2,13 +2,8 @@ import { useState } from 'preact/hooks';
 import { html } from '../h.js';
 import { api } from '../api.js';
 import { t, getLocale } from '../i18n/index.js';
-import { pushFlash } from '../components/Flash.js';
-import { fmtParams } from '../fmt.js';
+import { errText, flashError } from '../components/errText.js';
 import { TimezoneSelect } from '../components/TimezoneSelect.js';
-
-function errText(err) {
-  return t('err.' + err.code, fmtParams(err.params, getLocale()));
-}
 
 function Row({ children, onRemove }) {
   return html`
@@ -75,7 +70,7 @@ export function TripNew() {
       window.dispatchEvent(new PopStateEvent('popstate'));
     } catch (err) {
       if (err.fields && Object.keys(err.fields).length) setFieldErrors(err.fields);
-      else pushFlash(errText(err));
+      else flashError(err, getLocale());
     } finally {
       setSaving(false);
     }
@@ -89,7 +84,7 @@ export function TripNew() {
           <input class="form-control form-control-lg ${fieldErrors.name ? 'is-invalid' : ''}"
                  placeholder=${t('tripnew.name_placeholder')} aria-label=${t('tripnew.name_placeholder')} value=${name}
                  onInput=${(e) => setName(e.target.value)} required autofocus />
-          ${fieldErrors.name && html`<div class="invalid-feedback d-block">${errText(fieldErrors.name)}</div>`}
+          ${fieldErrors.name && html`<div class="invalid-feedback d-block">${errText(fieldErrors.name, getLocale())}</div>`}
         </div>
 
         <div class="row g-3 mb-3">
@@ -106,7 +101,7 @@ export function TripNew() {
         <div class="mb-3">
           <label class="form-label small mb-1" for="new-trip-timezone">${t('tripnew.timezone_label')}</label>
           <${TimezoneSelect} id="new-trip-timezone" value=${timezone} onChange=${setTimezone} />
-          ${fieldErrors.timezone && html`<div class="invalid-feedback d-block">${errText(fieldErrors.timezone)}</div>`}
+          ${fieldErrors.timezone && html`<div class="invalid-feedback d-block">${errText(fieldErrors.timezone, getLocale())}</div>`}
         </div>
 
         <div class="mb-3">
@@ -126,7 +121,7 @@ export function TripNew() {
                        value=${p.weight} onInput=${(e) => updateRow(people, setPeople, i, { weight: e.target.value })} />
               <//>
             `)}
-            ${fieldErrors.people && html`<div class="invalid-feedback d-block">${errText(fieldErrors.people)}</div>`}
+            ${fieldErrors.people && html`<div class="invalid-feedback d-block">${errText(fieldErrors.people, getLocale())}</div>`}
             <button type="button" class="btn btn-sm btn-outline-primary" onClick=${() => setPeople([...people, { name: '', weight: '' }])}>${t('action.add')}</button>
           </div>
         </div>
@@ -147,7 +142,7 @@ export function TripNew() {
                 </div>
               <//>
             `)}
-            ${fieldErrors.currencies && html`<div class="invalid-feedback d-block">${errText(fieldErrors.currencies)}</div>`}
+            ${fieldErrors.currencies && html`<div class="invalid-feedback d-block">${errText(fieldErrors.currencies, getLocale())}</div>`}
             <button type="button" class="btn btn-sm btn-outline-primary" onClick=${() => setCurrencies([...currencies, { code: '', symbol: '', isPrimary: false }])}>${t('action.add')}</button>
           </div>
         </div>
@@ -163,7 +158,7 @@ export function TripNew() {
                        value=${c.code} onInput=${(e) => updateRow(countries, setCountries, i, { code: e.target.value })} />
               <//>
             `)}
-            ${fieldErrors.countries && html`<div class="invalid-feedback d-block">${errText(fieldErrors.countries)}</div>`}
+            ${fieldErrors.countries && html`<div class="invalid-feedback d-block">${errText(fieldErrors.countries, getLocale())}</div>`}
             <button type="button" class="btn btn-sm btn-outline-primary" onClick=${() => setCountries([...countries, { name: '', code: '' }])}>${t('action.add')}</button>
           </div>
         </div>

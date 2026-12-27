@@ -4,8 +4,7 @@ import { reload } from '../../store.js';
 import { t } from '../../i18n/index.js';
 import { dateRange } from '../../fmt.js';
 import { api, attempt } from '../../api.js';
-import { pushFlash } from '../../components/Flash.js';
-import { errText } from '../../components/errText.js';
+import { flashError } from '../../components/errText.js';
 import { EditableValue } from '../../components/EditableValue.js';
 import { FieldError } from '../../components/FieldError.js';
 import { TimezoneSelect } from '../../components/TimezoneSelect.js';
@@ -44,7 +43,7 @@ export function TripSection({ trip, locale }) {
   async function archive() {
     if (!window.confirm(t('setup.archive_confirm'))) return;
     const err = await attempt(api.patch(`/trips/${trip.slug}`, { archived: true }));
-    if (err) pushFlash(errText(err, locale));
+    if (err) flashError(err, locale);
     else await reload('trip');
   }
 

@@ -90,7 +90,7 @@ async def handle_validation_error(request: Request, exc: RequestValidationError)
 async def handle_unexpected(request: Request, exc: Exception) -> JSONResponse:
     """Log an unhandled error and return a 500 with a correlation reference."""
     ref = uuid.uuid4().hex
-    logger.exception("unhandled error ref=%s", ref)
+    logger.exception("unhandled error ref=%s %s %s", ref, request.method, request.url.path)
     return JSONResponse(status_code=500, content=InternalError(ref).to_wire())
 
 

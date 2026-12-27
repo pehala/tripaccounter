@@ -3,9 +3,8 @@ import { html } from '../../h.js';
 import { reload } from '../../store.js';
 import { t } from '../../i18n/index.js';
 import { api, attempt } from '../../api.js';
-import { pushFlash } from '../../components/Flash.js';
 import { Avatar } from '../../components/Avatar.js';
-import { errText } from '../../components/errText.js';
+import { errText, flashError } from '../../components/errText.js';
 import { EditableValue } from '../../components/EditableValue.js';
 import { FieldError } from '../../components/FieldError.js';
 import { AddToggle } from '../../components/AddToggle.js';
@@ -30,13 +29,13 @@ function WalletRow({ wallet, owner, slug, locale }) {
 
   async function toggleTracked() {
     const err = await attempt(api.patch(`/trips/${slug}/wallets/${wallet.id}`, { tracked: !wallet.tracked }));
-    if (err) pushFlash(errText(err, locale));
+    if (err) flashError(err, locale);
     else await reload('trip');
   }
 
   async function makeDefault() {
     const err = await attempt(api.patch(`/trips/${slug}/wallets/${wallet.id}`, { is_default: true }));
-    if (err) pushFlash(errText(err, locale));
+    if (err) flashError(err, locale);
     else await reload('trip');
   }
 
@@ -45,7 +44,7 @@ function WalletRow({ wallet, owner, slug, locale }) {
     const err = await attempt(api.del(`/trips/${slug}/wallets/${wallet.id}`));
     if (!err) return reload('trip');
     if (err.fields?.id?.code === 'in_use') setInUse(err.fields.id);
-    else pushFlash(errText(err, locale));
+    else flashError(err, locale);
   }
 
   return html`

@@ -131,7 +131,7 @@ static/
         ├── Avatar.js  PersonChip.js  LabelBadge.js  Flash.js
         ├── AddToggle.js  FieldError.js  the add button and the field-level
         │                 error message, shared by every setup section
-        ├── errText.js      error envelope → the translated message
+        ├── errText.js      error envelope → the translated message, or a flash of it
         └── splitSummary.js  mode + weights → "equally, 4 ways" — UI wording, UI code
 ```
 
@@ -230,6 +230,11 @@ Note the dashed arrow: **a write is followed by a re-read, never by a local muta
    field-less error. A code the catalog does not know renders as the code and its params
    (`sum_mismatch · diff 3`) — ugly on purpose, and `test_i18n.py` makes sure it never
    ships. Numbers inside `params` go through `fmt` like any other number.
+
+   `api.js` adds two codes of its own: `bad_response` for an answer that is not the
+   API's, such as a proxy's HTML page, and `unreachable` for no answer. These and
+   `internal_error` name the request and its status, and their flash stays until closed;
+   every other flash goes after 6 seconds.
 
    **Input goes the other way.** The API takes canonical decimals only (`18400.50`), so
    `fmt.parse(text)` turns whatever the user typed in the current locale (`18 400,50`,
