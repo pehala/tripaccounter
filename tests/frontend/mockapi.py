@@ -5,12 +5,14 @@ engine serves them. Every body and error envelope comes from the file: a value
 starting with ``#/`` is an RFC 6901 JSON Pointer into the same file, served by
 identity; anything else is a literal body; ``"collection"`` expands into REST
 operations over a pointed list. Statuses follow the method unless a literal body
-carries ``"$status"``. Paths nothing declares are served from ``static/``.
+carries ``"$status"``. Paths nothing declares are served from ``static/``, whose
+CDN files come from an on-disk cache instead of the network.
 Nothing here knows what a trip, a split or a balance is (``design/FRONTEND.md`` §6).
 """
 
 import itertools
 import json
+import tempfile
 import threading
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
@@ -19,9 +21,14 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, Self
 from urllib.parse import urlsplit
+from urllib.request import urlopen
 
 ROOT = Path(__file__).resolve().parents[2]
 STATIC = ROOT / "static"
+CDN_URL = "https://cdn.jsdelivr.net/npm/"
+CDN_PATH = "/cdn/"
+CDN_CACHE = ROOT / ".cdn-cache"
+CDN_TIMEOUT_S = 20
 FIRST_ID = 1000
 POINTER_PREFIX = "#/"
 ECHO = "$echo"
@@ -47,12 +54,45 @@ CONTENT_TYPES = {
     ".js": "text/javascript",
     ".svg": "image/svg+xml",
     ".png": "image/png",
+    ".woff2": "font/woff2",
     ".webmanifest": "application/manifest+json",
 }
 INDEX_PATHS = ("/", "/trips/new")
 
 Response = tuple[int, Any]
 Operation = Callable[[dict, str | None], Response]
+
+
+def cdn_file(name: str) -> Path | None:
+    """Return the cached copy of a CDN file, downloading it the first time; None outside the cache.
+
+    A name carries its exact version, so a cached file never goes stale. The download is
+    moved into place whole: xdist workers share the cache and may race for the same file.
+    """
+    target = (CDN_CACHE / name).resolve()
+    if CDN_CACHE.resolve() not in target.parents:
+        return None
+    if not target.is_file():
+        with urlopen(CDN_URL + name, timeout=CDN_TIMEOUT_S) as response:
+            payload = response.read()
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile(dir=target.parent, delete=False) as part:
+            part.write(payload)
+        Path(part.name).replace(target)
+    return target
+
+
+def static_file(path: str) -> Path | None:
+    """Return the file under static/ or the CDN cache that a URL path names; None if there is none.
+
+    Client-side routes map to index.html.
+    """
+    if path.startswith(CDN_PATH):
+        return cdn_file(path.removeprefix(CDN_PATH))
+    if path in INDEX_PATHS or path.startswith("/t/"):
+        path = "/index.html"
+    target = (STATIC / path.lstrip("/")).resolve()
+    return target if STATIC in target.parents and target.is_file() else None
 
 
 def is_pointer(value: Any) -> bool:
@@ -337,13 +377,13 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(payload)
 
     def serve_static(self, path: str) -> bool:
-        """Serve a file under static/ (client-side routes map to index.html); False if none."""
-        if path in INDEX_PATHS or path.startswith("/t/"):
-            path = "/index.html"
-        file_path = (STATIC / path.lstrip("/")).resolve()
-        if STATIC not in file_path.parents or not file_path.is_file():
+        """Serve the static file a path names, its CDN URLs pointed at the cache; False if none."""
+        file_path = static_file(path)
+        if file_path is None:
             return False
         payload = file_path.read_bytes()
+        if file_path.suffix == ".html":
+            payload = payload.replace(CDN_URL.encode(), CDN_PATH.encode())
         self.send_response(HTTPStatus.OK)
         content_type = CONTENT_TYPES.get(file_path.suffix, "application/octet-stream")
         self.send_header("Content-Type", content_type)

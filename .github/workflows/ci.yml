@@ -125,6 +125,10 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ hashFiles('uv.lock') }}
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cdn-cache
+          key: cdn-${{ hashFiles('static/index.html') }}
       - run: uv run python -m playwright install --with-deps chromium
       - run: make test_frontend
         id: suite

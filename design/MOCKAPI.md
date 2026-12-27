@@ -136,7 +136,11 @@ collection's `POST`. Fixture ids stay small, so a created row never collides.
 1. The query string is dropped and the path matched against the routes.
 2. A path with no route is looked up under `static/`; `/`, `/t/*` and `/trips/new`
    serve `index.html`, because those are the app's client-side routes.
-3. Anything else answers `errors.not_found` as JSON with 404.
+3. `index.html` is served with its jsDelivr URLs rewritten to `/cdn/…`, and a `/cdn/…`
+   path is answered from `.cdn-cache/` at the repository root. A file missing there is
+   downloaded once and kept; its name carries its exact version, so it never goes stale.
+   The browser still checks the `integrity` hashes `index.html` states.
+4. Anything else answers `errors.not_found` as JSON with 404.
 
 A request whose body parses to something other than a JSON object answers
 `errors.bad_request` with 400. Both `errors` entries are required; a fixture without
@@ -188,7 +192,8 @@ alone, for callers that bring their own server.
 `tests/tools/test_mockapi.py` (`make test_tools`) drives the engine over HTTP with an inline fixture whose envelopes
 are deliberately not the real API's: pointers by identity, `$echo`, `$status`, the
 `PATCH` merge, all four collection operations, `insert`, the `not_found` and
-`bad_request` bodies coming from the fixture, per-server isolation, static serving.
+`bad_request` bodies coming from the fixture, per-server isolation, static serving, the
+CDN cache.
 A passing run proves every shape came from the JSON.
 
 The fixture values themselves are copied from what the backend produced; when the

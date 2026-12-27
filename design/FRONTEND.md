@@ -380,6 +380,10 @@ tests/frontend/
 └── test_*.py
 ```
 
+**CDN files are downloaded once.** Every test starts with an empty browser cache, so the
+mock serves Bootstrap, Preact and the rest from `.cdn-cache/` ([`MOCKAPI.md`](MOCKAPI.md)
+§3). Once that is filled the suite runs offline.
+
 **Tiles never leave the process.** An autouse fixture answers every
 `tile.openstreetmap.org` request with a transparent pixel, so the suite cannot be
 slowed by the tile server, cannot fail when it is down, and never sends it CI traffic.
