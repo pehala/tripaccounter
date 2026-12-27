@@ -1,10 +1,11 @@
 .DEFAULT_GOAL := help
 .PHONY: help install install_dev lock start_server start_dev_server seed test \
-        test_backend test_frontend test_tools coverage lint fmt lock-check migrate \
+        test_backend test_frontend trace_frontend test_tools coverage lint fmt lock-check migrate \
         migrate-check migration openapi openapi-check clean
 
 # Traces are recorded for every test and cost about half the suite's CPU, so they
-# are opt-in: `make test_frontend TRACE=1`.
+# are opt-in: `make test_frontend TRACE=1` traces a whole run, `make trace_frontend`
+# only what the last run failed.
 PW := --browser chromium
 ifdef TRACE
 PW += --tracing retain-on-failure --screenshot only-on-failure --output test-results
@@ -44,6 +45,10 @@ test_backend:    ## pytest tests/backend
 
 test_frontend:   ## playwright suite against fixtures. No DB, no app.
 	$(RUN) pytest tests/frontend -q $(PW)
+
+trace_frontend:  ## rerun the tests the last run failed, keeping a trace of each in test-results/
+	$(RUN) pytest tests/frontend -q --browser chromium --last-failed --last-failed-no-failures none \
+	  --tracing on --screenshot only-on-failure --output test-results
 
 test_tools:      ## the test tooling itself: the mock API engine
 	$(RUN) pytest tests/tools -q
