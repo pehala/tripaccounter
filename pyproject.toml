@@ -39,6 +39,9 @@ branch = true
 
 [tool.coverage.report]
 skip_empty = true
+fail_under = 95
+# Compare the unrounded total: at the default precision 94.5% would pass.
+precision = 2
 
 [tool.alembic]
 script_location = "alembic"
