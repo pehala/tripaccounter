@@ -384,9 +384,10 @@ tests/frontend/
 mock serves Bootstrap, Preact and the rest from `.cdn-cache/` ([`MOCKAPI.md`](MOCKAPI.md)
 §3). Once that is filled the suite runs offline.
 
-**Tiles never leave the process.** An autouse fixture answers every
-`tile.openstreetmap.org` request with a transparent pixel, so the suite cannot be
-slowed by the tile server, cannot fail when it is down, and never sends it CI traffic.
+**Tile requests never leave the machine.** The browser is launched with
+`tile.openstreetmap.org` unresolvable, so the suite cannot be slowed by the tile server,
+cannot fail when it is down, and never sends it CI traffic. A map test may assert which
+tiles were asked for; none of them ever arrives.
 
 **Two data mechanisms, and the choice is not a matter of taste.** Baseline `GET`s come
 from the mock server — that is the app's resting state. Everything else — writes, error
