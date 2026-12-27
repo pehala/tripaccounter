@@ -19,7 +19,7 @@ pre-commit:
 commit-msg:
   commands:
     commitlint:
-      run: uv run commitlint --file {1} --max-header-length 72
+      run: uv run commitlint --file {1} --max-header-length ${MAX_HEADER_LENGTH:-72}
 
 pre-push:
   commands:
