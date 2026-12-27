@@ -6,10 +6,13 @@ Python.
 """
 
 import copy
+import http.client
+import json
 
 import httpx2
 import pytest
 
+from tests.frontend import mockapi
 from tests.frontend.mockapi import MockServer, make_handler
 
 PETR = {"id": 1, "name": "Petr", "active": True}
@@ -50,6 +53,15 @@ def client():
         httpx2.Client(base_url=server.url) as client,
     ):
         yield client
+
+
+@pytest.fixture
+def cdn_cache(tmp_path, monkeypatch):
+    """Point the mock at an empty CDN cache of this test's own and return its directory."""
+    cache = tmp_path / "cdn"
+    cache.mkdir()
+    monkeypatch.setattr(mockapi, "CDN_CACHE", cache)
+    return cache
 
 
 # --- declared methods ---
@@ -285,3 +297,58 @@ def test_undeclared_paths_serve_static_files_or_not_found(client, path, status, 
 
     assert response.status_code == status
     assert response.headers["content-type"] == content_type
+
+
+# --- CDN files ---
+
+
+def test_index_names_the_cache_instead_of_the_cdn(client):
+    """Every CDN URL in the served index.html points at the mock, so no page load leaves the box."""
+    body = client.get("/").text
+
+    assert "https://cdn.jsdelivr.net" not in body
+    assert '"preact":       "/cdn/preact@' in body
+
+
+def test_cached_cdn_file_is_served_from_disk(client, cdn_cache):
+    """A file already in the cache is served as it is on disk, typed, with no download."""
+    (cdn_cache / "pkg@1.0.0").mkdir()
+    (cdn_cache / "pkg@1.0.0" / "mod.js").write_text("export {};")
+
+    response = client.get("/cdn/pkg@1.0.0/mod.js")
+
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "text/javascript"
+    assert response.text == "export {};"
+
+
+def test_missing_cdn_file_is_downloaded_once(client, cdn_cache, tmp_path, monkeypatch):
+    """The first request fills the cache from the CDN; the second no longer needs the CDN."""
+    upstream = tmp_path / "upstream" / "pkg@1.0.0"
+    upstream.mkdir(parents=True)
+    (upstream / "mod.js").write_text("export {};")
+    monkeypatch.setattr(mockapi, "CDN_URL", f"{upstream.parent.as_uri()}/")
+
+    first = client.get("/cdn/pkg@1.0.0/mod.js")
+    (upstream / "mod.js").unlink()
+    second = client.get("/cdn/pkg@1.0.0/mod.js")
+
+    assert (first.status_code, first.text) == (200, "export {};")
+    assert (second.status_code, second.text) == (200, "export {};")
+    assert [path.name for path in (cdn_cache / "pkg@1.0.0").iterdir()] == ["mod.js"]
+
+
+def test_cdn_path_cannot_leave_the_cache(client, cdn_cache):
+    """A path escaping the cache directory is not_found, not a file from elsewhere on disk.
+
+    Sent through http.client: httpx2 resolves the `..` before the request leaves.
+    """
+    (cdn_cache.parent / "secret.js").write_text("secret")
+    connection = http.client.HTTPConnection(client.base_url.host, client.base_url.port)
+
+    connection.request("GET", "/cdn/../secret.js")
+    response = connection.getresponse()
+
+    assert response.status == 404
+    assert json.loads(response.read()) == NOT_FOUND
+    connection.close()

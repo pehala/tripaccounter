@@ -125,8 +125,16 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ hashFiles('uv.lock') }}
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cdn-cache
+          key: cdn-${{ hashFiles('static/index.html') }}
       - run: uv run python -m playwright install --with-deps chromium
-      - run: make test_frontend TRACE=1
+      - run: make test_frontend
+        id: suite
+      # The job is already red here; this only records what the failures looked like.
+      - run: make trace_frontend
+        if: failure() && steps.suite.outcome == 'failure'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with: { name: playwright-traces, path: test-results/ }

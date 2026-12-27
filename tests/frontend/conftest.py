@@ -5,7 +5,6 @@ modal fixtures on top of it, route stubs for writes and errors, and a session-sc
 trip page per tab for the tests that only read it. No DB, no `app.*`.
 """
 
-import base64
 import json
 from fnmatch import fnmatchcase
 from pathlib import Path
@@ -39,26 +38,14 @@ TAB_BY_PATH = {path: name for name, (path, _) in TABS.items()}
 CURRENCY_ID = {"ISK": 1, "EUR": 2, "DKK": 3}
 
 
+# No raster tile the map tab asks for leaves the machine: the suite must not depend on the
+# tile server being up, must not be paced by it, and must not send OpenStreetMap traffic
+# nobody asked for. Blocked in the resolver rather than with a route, because one route
+# puts every request of its browser context through Playwright.
+BLOCK_TILES = "--host-resolver-rules=MAP tile.openstreetmap.org ~NOTFOUND"
+
 # Bootstrap's modal fade and collapse resolve on CSS transition end; waiting for
 # `.modal.show` or `#split-body.show` cost a test up to 1.4 s of pure animation.
-# One transparent pixel, served for every raster tile the map tab asks for. The suite
-# must not depend on the tile server being up, must not be paced by it, and must not
-# send OpenStreetMap traffic nobody asked for.
-TILE_GLOB = "**/tile.openstreetmap.org/**"
-TILE_PNG = base64.b64decode(
-    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk"
-    "+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
-)
-
-
-def stub_tiles(context):
-    """Fulfil every tile request in that browser context from `TILE_PNG`."""
-    context.route(
-        TILE_GLOB,
-        lambda route: route.fulfill(status=200, content_type="image/png", body=TILE_PNG),
-    )
-
-
 NO_TRANSITIONS = """document.addEventListener('DOMContentLoaded', () => {
   const style = document.createElement('style');
   style.textContent =
@@ -145,10 +132,11 @@ def page(page):
     return page
 
 
-@pytest.fixture(autouse=True)
-def osm_tiles(context):
-    """Stub the tile server for every test that opens a browser context."""
-    stub_tiles(context)
+@pytest.fixture(scope="session")
+def browser_type_launch_args(browser_type_launch_args):
+    """Launch the browser with the tile server unresolvable."""
+    args = [*browser_type_launch_args.get("args", []), BLOCK_TILES]
+    return {**browser_type_launch_args, "args": args}
 
 
 @pytest.fixture
@@ -331,7 +319,6 @@ def shared_trip(browser):
     slug = data["trip"]["trip"]["slug"]
     context = browser.new_context(timezone_id="UTC")
     settle(context)
-    stub_tiles(context)
     pages = {}
 
     with MockServer(data) as server:
