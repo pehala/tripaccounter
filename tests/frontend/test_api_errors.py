@@ -2,8 +2,8 @@
 
 Page.evaluate on api.js against stubbed
 responses: 404, 409 and 422 each map to `{status, code, params, fields}`; a 500
-with an HTML body still yields `{status: 500, code: 'internal_error', params:
-{}}` instead of throwing; a `fields` entry reaches the matching input rendered
+with an HTML body, or no answer at all, still yields that shape under a code of
+api.js's own, naming the request; a `fields` entry reaches the matching input rendered
 through `t()`, a field-less error reaches the flash; an unknown code renders as
 code + params, never blank.
 """
@@ -101,7 +101,12 @@ def save_snack_with_error(new_item_modal, stub):
             (FIXTURES / "errors/500_html.html").read_text(),
             500,
             "text/html",
-            {"status": 500, "code": "internal_error", "params": {}, "fields": {}},
+            {
+                "status": 500,
+                "code": "bad_response",
+                "params": {"request": "GET /api/v1/trips/x", "status": 500},
+                "fields": {},
+            },
             id="html-500",
         ),
     ],
@@ -138,8 +143,15 @@ def test_field_error_reaches_the_matching_input(new_item_modal, save_snack_with_
         pytest.param(
             500,
             {"error": {"code": "internal_error", "params": {"ref": "abc123"}}},
-            "Something went wrong. Reference: abc123.",
+            "Something went wrong on the server: POST /api/v1/trips/iceland-2026/items"
+            " answered 500. Reference: abc123.",
             id="known-code",
+        ),
+        pytest.param(
+            502,
+            {"unrelated": True},
+            "The server gave no usable answer: POST /api/v1/trips/iceland-2026/items answered 502.",
+            id="not-the-apis-answer",
         ),
         pytest.param(
             400,
@@ -155,3 +167,36 @@ def test_field_less_error_reaches_the_flash(save_snack_with_error, status, error
 
     expect(page.locator(".alert-danger")).to_have_text(text)
     expect(page.locator(".invalid-feedback")).to_have_count(0)
+
+
+def test_no_answer_names_the_request_that_got_none(new_item_modal, page):
+    """A dropped connection says the server is unreachable and for which request."""
+    page.route("**/api/v1/trips/*/items", lambda route: route.abort())
+    new_item_modal.locator('input[name="name"]').fill("Snacks")
+    new_item_modal.locator('input[name="amount"]').fill("500")
+
+    new_item_modal.get_by_role("button", name="Save", exact=True).click()
+
+    expect(page.locator(".alert-danger")).to_have_text(
+        "Couldn't reach the server: POST /api/v1/trips/iceland-2026/items got no answer."
+    )
+
+
+@pytest.mark.parametrize(
+    ("status", "code", "left"),
+    [
+        pytest.param(500, "internal_error", 1, id="needs-debugging-stays"),
+        pytest.param(409, "conflict", 0, id="everyday-refusal-goes"),
+    ],
+)
+def test_only_an_error_worth_debugging_outlasts_the_timeout(
+    page, save_snack_with_error, status, code, left
+):
+    """A server failure's flash is still there after the timeout that clears a plain refusal."""
+    page.clock.install()
+    save_snack_with_error(status, {"error": {"code": code, "params": {}}})
+    expect(page.locator(".alert-danger")).to_have_count(1)
+
+    page.clock.run_for(7000)
+
+    expect(page.locator(".alert-danger")).to_have_count(left)

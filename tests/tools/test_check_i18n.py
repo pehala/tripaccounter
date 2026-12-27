@@ -13,6 +13,7 @@ from tools import check_i18n
 EN_JS = """export default {
   'app.title': 'Trip',
   'err.not_found': 'Not found',
+  'err.unreachable': 'No answer',
   'item.count.one': '{n} item',
   'item.count.other': '{n} items',
 };
@@ -20,6 +21,7 @@ EN_JS = """export default {
 CS_JS = """export default {
   'app.title': 'Výlet',
   'err.not_found': 'Nenalezeno',
+  'err.unreachable': 'Bez odpovědi',
   'item.count.one': '{n} položka',
   'item.count.few': '{n} položky',
   'item.count.other': '{n} položek',
@@ -33,6 +35,8 @@ INDEX_JS = """export const LANGS = {
 APP_JS = """t('app.title');
 t('err.' + code);
 t('item.count', {n: n});
+"""
+API_JS = """throw { status: 0, code: 'unreachable' };
 """
 API_MD = """| field | code |
 | --- | --- |
@@ -53,6 +57,7 @@ def project(tmp_path, monkeypatch):
     monkeypatch.setattr(check_i18n, "I18N_DIR", i18n_dir)
     monkeypatch.setattr(check_i18n, "JS_ROOT", tmp_path / "static" / "js")
     monkeypatch.setattr(check_i18n, "API_MD", api_md)
+    monkeypatch.setattr(check_i18n, "API_JS", tmp_path / "static" / "js" / "api.js")
 
     def write(path, text):
         target = tmp_path / path
@@ -69,6 +74,7 @@ def baseline(project):
     project("static/js/i18n/cs.js", CS_JS)
     project("static/js/i18n/index.js", INDEX_JS)
     project("static/js/app.js", APP_JS)
+    project("static/js/api.js", API_JS)
     project("design/API.md", API_MD)
     return project
 
@@ -260,10 +266,10 @@ def test_main_flags_an_en_js_key_never_used(baseline, project, capsys):
 
 
 def test_main_flags_error_code_catalog_mismatch(baseline, project, capsys):
-    """API.md and the err.* keys disagreeing is reported both ways: missing and extra."""
+    """The error codes and the err.* keys disagreeing is reported both ways: missing and extra."""
     project("design/API.md", "| field | code |\n| --- | --- |\n| amount | `other_code` |\n")
 
     assert check_i18n.main() == 1
     out = capsys.readouterr().out
-    assert "API.md has error codes with no err.* catalog key: ['err.other_code']" in out
-    assert "catalog has err.* keys for codes API.md does not define: ['err.not_found']" in out
+    assert "error codes with no err.* catalog key: ['err.other_code']" in out
+    assert "err.* keys for codes neither API.md nor api.js defines: ['err.not_found']" in out

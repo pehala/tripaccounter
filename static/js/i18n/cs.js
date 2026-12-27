@@ -302,5 +302,7 @@ export default {
   'err.not_found': 'Tohle už neexistuje.',
   'err.conflict': 'Tohle se nepodařilo uložit.',
   'err.validation_error': 'Zkontrolujte zvýrazněná pole.',
-  'err.internal_error': 'Něco se pokazilo. Reference: {ref}.',
+  'err.internal_error': 'Na serveru se něco pokazilo: {request} skončil chybou {status}. Reference: {ref}.',
+  'err.bad_response': 'Server neodpověděl srozumitelně: {request} vrátil {status}.',
+  'err.unreachable': 'Server je nedostupný: {request} zůstal bez odpovědi.',
 };

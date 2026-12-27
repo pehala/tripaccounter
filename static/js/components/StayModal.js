@@ -3,7 +3,7 @@ import { html } from '../h.js';
 import { api } from '../api.js';
 import { t, getLocale } from '../i18n/index.js';
 import { fmtParams } from '../fmt.js';
-import { pushFlash } from './Flash.js';
+import { flashError } from './errText.js';
 
 function initialState(stay) {
   return {
@@ -71,7 +71,7 @@ export function StayModal({ trip, stay, onSaved, onClose }) {
       bsRef.current.hide();
     } catch (err) {
       if (err.fields && Object.keys(err.fields).length) setFieldErrors(err.fields);
-      else pushFlash(t('err.' + err.code, fmtParams(err.params, locale)));
+      else flashError(err, locale);
     } finally {
       setSaving(false);
     }
@@ -84,7 +84,7 @@ export function StayModal({ trip, stay, onSaved, onClose }) {
       await onSaved();
       bsRef.current.hide();
     } catch (err) {
-      pushFlash(t('err.' + err.code, fmtParams(err.params, locale)));
+      flashError(err, locale);
     }
   }
 

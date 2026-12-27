@@ -333,6 +333,7 @@ Everything below runs as the deploying user; `systemctl` and `journalctl` take
 | Pull or start fails with `potentially insufficient UIDs or GIDs` | The user has no range in `/etc/subuid`/`/etc/subgid`. `sudo usermod --add-subuids 100000-165535 --add-subgids 100000-165535 "$USER"`, then `podman system migrate`. |
 | App up, DB errors on start | Password in `app.env`'s `TA_DATABASE_URL` does not match `postgres.env`. Both files, one value. |
 | `podman auto-update` did not update the app | `podman auto-update --dry-run`. `Image=` must be fully qualified and the container must carry the `io.containers.autoupdate` label (`podman inspect tripaccounter-app`) — a local `localhost/` image is never updated. `journalctl --user -u podman-auto-update.service` shows a rollback. |
+| the app shows an error with a reference | `podman logs tripaccounter-app 2>&1 \| grep -A 60 <reference>` — the line names the request, the traceback follows. |
 | `tripaccounter.service` restart-loops | `podman logs tripaccounter-app` — an alembic failure surfaces here, before uvicorn ever binds. |
 | Frontend serves an old build after a deploy | `curl -s https://host/ \| grep -o '/s/[^"]*app.js'` — if the build id is current, the browser is holding `index.html` itself, which means something overrode its `Cache-Control: no-cache` in `location /`. |
 | Assets have no `Cache-Control` | The image was built without `BUILD_ID`, so the assets are at `/js/...` and never match the `/s/` location. `podman inspect tripaccounter-app --format '{{.Config.Env}}'` shows `TA_BUILD_ID`. |

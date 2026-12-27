@@ -10,11 +10,11 @@ const listeners = new Set();
 
 function notify() { listeners.forEach((fn) => fn(messages)); }
 
-export function pushFlash(text, variant = 'danger') {
+export function pushFlash(text, { variant = 'danger', sticky = false } = {}) {
   const msg = { id: ++seq, text, variant };
   messages = [...messages, msg];
   notify();
-  setTimeout(() => dismissFlash(msg.id), 6000);
+  if (!sticky) setTimeout(() => dismissFlash(msg.id), 6000);
 }
 
 export function dismissFlash(id) {
@@ -34,7 +34,7 @@ export function Flash() {
   return html`
     <div class="position-fixed top-0 start-50 translate-middle-x mt-2" style="z-index:1080; width:min(28rem,92vw)">
       ${list.map((m) => html`
-        <div key=${m.id} class="alert alert-${m.variant} alert-dismissible shadow-sm py-2 px-3 mb-2">
+        <div key=${m.id} class="alert alert-${m.variant} alert-dismissible shadow-sm py-2 ps-3 mb-2 text-break">
           ${m.text}
           <button type="button" class="btn-close" aria-label=${t('action.close')} onClick=${() => dismissFlash(m.id)}></button>
         </div>
