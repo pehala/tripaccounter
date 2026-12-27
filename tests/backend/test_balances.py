@@ -39,7 +39,7 @@ def test_already_even_trip_has_no_suggestions(client, people, item_body, trip_ur
     assert block["suggestions"] == []
 
 
-def test_same_owner_transfer_changes_no_net(  # noqa: PLR0913, PLR0917 (the fixtures are the setup)
+def test_same_owner_transfer_changes_no_net(
     client, currencies, person_id, default_wallet_of, item_body, trip_url, create
 ):
     """A transfer between one person's own wallets moves nothing between people."""
@@ -62,7 +62,7 @@ def test_same_owner_transfer_changes_no_net(  # noqa: PLR0913, PLR0917 (the fixt
     assert after == before
 
 
-def test_same_owner_exchange_changes_no_net_in_either_currency(  # noqa: PLR0913, PLR0917 (the fixtures are the setup)
+def test_same_owner_exchange_changes_no_net_in_either_currency(
     client, currencies, person_id, default_wallet_of, item_body, trip_url, create
 ):
     """An exchange inside one wallet moves nothing between people, in either currency."""
@@ -87,7 +87,7 @@ def test_same_owner_exchange_changes_no_net_in_either_currency(  # noqa: PLR0913
     assert after == before
 
 
-def test_cross_owner_transfer_shifts_sent_and_received_and_net(  # noqa: PLR0913, PLR0917 (the fixtures are the setup)
+def test_cross_owner_transfer_shifts_sent_and_received_and_net(
     client, currencies, person_id, default_wallet_of, item_body, trip_url, create
 ):
     """A handover between two people's wallets enters `sent`/`received` and shifts `net`."""
@@ -118,7 +118,7 @@ def test_cross_owner_transfer_shifts_sent_and_received_and_net(  # noqa: PLR0913
     assert abs(sum(p["net"] for p in block["people"])) < 0.00001
 
 
-def test_transfer_only_currency_appears_in_balances(  # noqa: PLR0913, PLR0917 (the fixtures are the setup)
+def test_transfer_only_currency_appears_in_balances(
     client, currencies, person_id, default_wallet_of, trip_url, create
 ):
     """A currency touched only by a cross-owner transfer, never an item, still shows a block."""

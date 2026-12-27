@@ -90,7 +90,7 @@ def test_day_rows_are_ordered_chronologically(client, trip_url, scenario_items):
     ]
 
 
-def test_person_is_owed_not_paid(client, people, currency, item_body, trip_url, create):  # noqa: PLR0913, PLR0917 (the fixtures are the setup)
+def test_person_is_owed_not_paid(client, people, currency, item_body, trip_url, create):
     """A person dimension sums the share view: what each owes, not what they paid."""
     create("items", item_body(amount="100.00", payer_id=people[0]["id"]))
 

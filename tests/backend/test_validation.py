@@ -101,7 +101,7 @@ PLACE_INACTIVE = {
 
 
 @pytest.mark.parametrize("field", [pytest.param(field, id=field) for field in PLACE_INACTIVE])
-def test_new_item_cannot_place_an_inactive_person(  # noqa: PLR0913, PLR0917 (the fixtures are the setup)
+def test_new_item_cannot_place_an_inactive_person(
     client, trip, item_body, deactivate, field, trip_url
 ):
     """A new item can name a deactivated person neither as its payer nor in its split."""
@@ -123,7 +123,7 @@ def test_new_item_cannot_place_an_inactive_person(  # noqa: PLR0913, PLR0917 (th
 
 
 @pytest.mark.parametrize("field", [pytest.param(field, id=field) for field in PLACE_INACTIVE])
-def test_edit_cannot_newly_place_an_inactive_person(  # noqa: PLR0913, PLR0917 (the fixtures are the setup)
+def test_edit_cannot_newly_place_an_inactive_person(
     client, trip, item_body, deactivate, field, trip_url, create
 ):
     """An edit can't make a deactivated person the payer or add them to a split they weren't on."""

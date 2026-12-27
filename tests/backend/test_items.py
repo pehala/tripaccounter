@@ -191,7 +191,7 @@ def test_create_item_wallet_not_owned_by_payer_is_wallet_owner_mismatch(
     }
 
 
-def test_patch_item_payer_change_resets_wallet_to_new_payers_default(  # noqa: PLR0913, PLR0917 (the fixtures are the setup)
+def test_patch_item_payer_change_resets_wallet_to_new_payers_default(
     client, trip_url, person_id, default_wallet_of, item_body, create
 ):
     """Changing `payer_id` with no `wallet_id` re-defaults to the new payer's wallet."""
@@ -203,7 +203,7 @@ def test_patch_item_payer_change_resets_wallet_to_new_payers_default(  # noqa: P
     assert response.json()["item"]["wallet_id"] == default_wallet_of(ann)["id"]
 
 
-def test_patch_item_wallet_owner_mismatch_leaves_item_unchanged(  # noqa: PLR0913, PLR0917 (the fixtures are the setup)
+def test_patch_item_wallet_owner_mismatch_leaves_item_unchanged(
     client, trip_url, person_id, default_wallet_of, item_body, create
 ):
     """A mismatched wallet_id on PATCH is rejected and the item is not touched."""
@@ -221,7 +221,7 @@ def test_patch_item_wallet_owner_mismatch_leaves_item_unchanged(  # noqa: PLR091
     assert unchanged == created
 
 
-def test_patch_item_payer_and_wallet_together_is_accepted(  # noqa: PLR0913, PLR0917 (the fixtures are the setup)
+def test_patch_item_payer_and_wallet_together_is_accepted(
     client, trip_url, person_id, default_wallet_of, item_body, create
 ):
     """A PATCH naming both the new payer and their wallet in one body succeeds."""

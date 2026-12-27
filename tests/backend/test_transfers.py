@@ -14,7 +14,7 @@ def test_create_transfer_omitted_to_side_mirrors_the_from_side(
     assert transfer["to_currency_code"] == "ISK"
 
 
-def test_create_transfer_exchange_inside_one_wallet_is_accepted(  # noqa: PLR0913, PLR0917 (the fixtures are the setup)
+def test_create_transfer_exchange_inside_one_wallet_is_accepted(
     client, currencies, default_wallet_of, person_id, transfer_body, trip_url
 ):
     """Two different currencies on the same person's own wallet is a valid exchange."""
@@ -106,7 +106,7 @@ def test_update_transfer_from_amount_follows_to_plain_transfer(
     assert updated["to_amount"] == 250
 
 
-def test_update_transfer_exchange_keeps_to_amount_when_only_from_changes(  # noqa: PLR0913, PLR0917 (the fixtures are the setup)
+def test_update_transfer_exchange_keeps_to_amount_when_only_from_changes(
     client, currencies, default_wallet_of, people, transfer_body, trip_url, create
 ):
     """An exchange's to_amount stays put when from_amount changes and to_amount is omitted."""
@@ -131,7 +131,7 @@ def test_update_transfer_exchange_keeps_to_amount_when_only_from_changes(  # noq
     assert updated["to_amount"] == 2800
 
 
-def test_update_transfer_dropping_to_currency_becomes_plain_and_mirrors(  # noqa: PLR0913, PLR0917 (the fixtures are the setup)
+def test_update_transfer_dropping_to_currency_becomes_plain_and_mirrors(
     client, currencies, default_wallet_of, person_id, transfer_body, trip_url, create
 ):
     """Setting to_currency_id back to the from side, with to_amount omitted, mirrors from_amount."""
@@ -174,7 +174,7 @@ def test_delete_transfer_then_get_is_404(client, trip_url, transfer_body, create
     assert get_response.json()["error"] == {"code": "not_found", "params": {"resource": "transfer"}}
 
 
-def test_transfers_are_absent_from_day_totals_stats_and_total_spent(  # noqa: PLR0913, PLR0917 (the fixtures are the setup)
+def test_transfers_are_absent_from_day_totals_stats_and_total_spent(
     client, currencies, transfer_body, item_body, trip_url, create
 ):
     """A transfer is movement, not spending: it touches none of the spend aggregates."""
@@ -245,7 +245,7 @@ def test_update_transfer_note(client, trip_url, transfer_body, create):
     assert updated["to_amount"] == 100
 
 
-def test_update_transfer_explicit_to_amount_on_an_exchange(  # noqa: PLR0913, PLR0917 (the fixtures are the setup)
+def test_update_transfer_explicit_to_amount_on_an_exchange(
     client, currencies, default_wallet_of, person_id, transfer_body, trip_url, create
 ):
     """A new to_amount on an exchange is written as sent, not mirrored from the from side."""

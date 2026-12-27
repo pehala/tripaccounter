@@ -13,7 +13,7 @@ def test_wallets_report_lists_every_wallet_untracked_empty(client, trip_url, wal
             assert wallet["balances"] == []
 
 
-def test_wallets_report_tracked_wallet_shows_funded_and_spent_balance(  # noqa: PLR0913, PLR0917 (the fixtures are the setup)
+def test_wallets_report_tracked_wallet_shows_funded_and_spent_balance(
     client, currencies, person_id, default_wallet_of, item_body, trip_url, create
 ):
     """Funding a tracked wallet then spending from it nets `received - spent`."""
@@ -46,7 +46,7 @@ def test_wallets_report_tracked_wallet_shows_funded_and_spent_balance(  # noqa: 
     ]
 
 
-def test_wallets_report_overcharge_is_a_negative_balance(  # noqa: PLR0913, PLR0917 (the fixtures are the setup)
+def test_wallets_report_overcharge_is_a_negative_balance(
     client, currencies, person_id, default_wallet_of, item_body, trip_url, create
 ):
     """Spending more than a tracked wallet ever received leaves a negative balance."""
@@ -77,7 +77,7 @@ def test_wallets_report_overcharge_is_a_negative_balance(  # noqa: PLR0913, PLR0
     ]
 
 
-def test_wallets_report_exchange_debits_one_currency_credits_another(  # noqa: PLR0913, PLR0917 (the fixtures are the setup)
+def test_wallets_report_exchange_debits_one_currency_credits_another(
     client, currencies, person_id, default_wallet_of, trip_url, create
 ):
     """An exchange in one wallet is a `sent` row in one currency, `received` in another."""
@@ -106,7 +106,7 @@ def test_wallets_report_exchange_debits_one_currency_credits_another(  # noqa: P
     assert by_currency[isk]["balance"] == 2800
 
 
-def test_wallets_report_one_currency_sums_received_sent_and_spent(  # noqa: PLR0913, PLR0917 (the fixtures are the setup)
+def test_wallets_report_one_currency_sums_received_sent_and_spent(
     client, currencies, person_id, default_wallet_of, item_body, trip_url, create
 ):
     """A wallet funded, sending some on and spending in one currency reports all three sums."""
@@ -140,7 +140,7 @@ def test_wallets_report_one_currency_sums_received_sent_and_spent(  # noqa: PLR0
     ]
 
 
-def test_wallets_report_currency_order_is_primary_then_code(  # noqa: PLR0913, PLR0917 (the fixtures are the setup)
+def test_wallets_report_currency_order_is_primary_then_code(
     client, currencies, person_id, default_wallet_of, trip_url, create
 ):
     """Balance rows are ordered primary currency first, then by code, not by insertion."""

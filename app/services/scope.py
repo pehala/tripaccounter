@@ -23,7 +23,7 @@ def in_trip(session: Session, model: type, row_id: int | None, trip_id: int):
     return row
 
 
-def require_in_trip(  # noqa: PLR0913
+def require_in_trip(
     session: Session, model: type, row_id: int, trip_id: int, resource: str, *, options=()
 ):
     """Return the row of `model` with `row_id` under this trip, or raise not-found."""
