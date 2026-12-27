@@ -9,6 +9,7 @@ import { CurrenciesSection } from './setup/CurrenciesSection.js';
 import { CountriesSection } from './setup/CountriesSection.js';
 import { LabelsSection } from './setup/LabelsSection.js';
 import { TripSection } from './setup/TripSection.js';
+import { InstallSection } from './setup/InstallSection.js';
 
 export function Setup() {
   const store = useStore();
@@ -30,5 +31,6 @@ export function Setup() {
     <${CountriesSection} trip=${trip} locale=${locale} />
     <${LabelsSection} trip=${trip} labels=${store.labels} locale=${locale} />
     <${TripSection} trip=${trip} locale=${locale} />
+    <${InstallSection} />
   `;
 }

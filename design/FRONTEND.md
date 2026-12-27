@@ -35,6 +35,8 @@ static/
 ├── app.css               ~80 lines on top of Bootstrap. No framework rewrite.
 │                         Holds the body→#app→main→.map-page flex chain the map's
 │                         height comes out of — no JS measures a box.
+├── pwa/                  manifest.webmanifest and its PNG icons, drawn from favicon.svg;
+│                         served at /pwa/ in every build
 └── js/
     ├── app.js            mount + router: / and /t/:slug/items|balances|wallets|stays|stats|map|setup
     ├── api.js            fetch wrapper: base path, JSON,
@@ -61,6 +63,8 @@ static/
     │                     API wrappers, for a click that must also scroll natively
     ├── filter.js         itemMatches() — the one needle matcher, shared by the
     │                     item feed and the map
+    ├── install.js        useInstall(): keeps the browser's install offer for the Setup
+    │                     tab's link, and knows when the page runs as the app
     ├── days.js           isBeforeTrip() — which days fold into "Before the trip",
     │                     shared by the item feed and the statistics page
     ├── tiles.js          the basemap URL, its zoom ceiling and its attribution
@@ -80,12 +84,13 @@ static/
     │   ├── Stats.js      per-currency + Total, collapsible sections, jump-to sidebar
     │   ├── Map.js        pins from the items' and stays' coordinates, filters, the
     │   │                 selected pin's expense list
-    │   ├── Setup.js      composes the six setup sections
+    │   ├── Setup.js      composes the setup sections
     │   └── setup/
     │       ├── PeopleSection.js  WalletsSection.js
     │       ├── CurrenciesSection.js  CountriesSection.js
     │       ├── LabelsSection.js
-    │       └── TripSection.js  name / note / dates / link / export / archive
+    │       ├── TripSection.js  name / note / dates / link / export / archive
+    │       └── InstallSection.js  the install link; absent inside the installed app
     └── components/
         ├── Shell.js        the one piece of chrome every route shares, app.js
         │                   renders it once around whichever view is current
@@ -340,7 +345,8 @@ tests/frontend/
 │   ├── conftest.py      helpers and the before-trip page fixture they share
 │   └── test_*.py
 ├── setup/               the Setup tab's suites: add/rename (test_crud.py) and
-│   ├── conftest.py      delete + confirmation (test_delete.py), sharing setup_card
+│   ├── conftest.py      delete + confirmation (test_delete.py), the install
+│   │                   link (test_install.py), sharing setup_card
 │   └── test_*.py
 └── test_*.py
 ```

@@ -268,6 +268,21 @@ The last one must say `public, max-age=31536000, immutable`. The first must not.
 From outside the VPN, `curl https://trips.example.internal/` must not connect at all
 — if it does, the perimeter is not where you think it is.
 
+### 7.1 Install on a phone
+
+On the VPN, open the site in Chrome on Android, go to a trip's **Setup** tab
+(**Nastavení**) and tap **Install the app**. The browser menu's *Install app* / *Add to
+Home screen* does the same.
+
+The phone must trust the certificate (§6.3). A Let's Encrypt one works as is; with an
+internal CA, install its root on each phone first. The manifest and icons need no nginx
+rule: `location /` passes them through with the app's own `no-cache`.
+
+```bash
+curl -sI https://trips.example.internal/pwa/manifest.webmanifest | grep -i 'content-type\|cache-control'
+# expect: application/manifest+json, no-cache
+```
+
 ## 8. Upgrading
 
 Both containers carry `AutoUpdate=registry`. The user's `podman-auto-update.timer`

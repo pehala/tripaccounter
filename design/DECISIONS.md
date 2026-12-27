@@ -163,11 +163,18 @@ The VPN is the perimeter and the trust boundary is a group of people who are alr
 on holiday together. This is a real limitation, not an oversight — see the warning in
 [`ARCHITECTURE.md`](ARCHITECTURE.md) §7.
 
+### Why the app is installable with a manifest alone
+A web app manifest is all Android needs to put the site on the home screen in its own
+window. The manifest and its icons live in `static/pwa/` and are served at `/pwa/` in
+every build: an installed app is tied to those URLs, so they stay fixed while the rest
+of `static/` moves with the build id. Every screen reads live data, so the installed app
+needs the server within reach exactly as the browser does.
+
 ---
 
 ## 3. Deliberately out of scope
 
-Receipt photos, recurring expenses, per-item comments, undo history, PWA/offline,
+Receipt photos, recurring expenses, per-item comments, undo history, offline use,
 item-list pagination, more than two languages. The map tab draws the coordinates an
 expense already carries and nothing more: no geocoding of a `city` (Nominatim's policy
 forbids bulk lookups and there is no queue to do it politely), no per-location totals
