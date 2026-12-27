@@ -10,9 +10,10 @@ const listeners = new Set();
 
 function notify() { listeners.forEach((fn) => fn(messages)); }
 
+// A repeat of a message already on screen replaces it, so retries do not stack copies.
 export function pushFlash(text, { variant = 'danger', sticky = false } = {}) {
   const msg = { id: ++seq, text, variant };
-  messages = [...messages, msg];
+  messages = [...messages.filter((m) => m.text !== text), msg];
   notify();
   if (!sticky) setTimeout(() => dismissFlash(msg.id), 6000);
 }

@@ -53,30 +53,21 @@ def exact_input_for(split_expanded):
     return find
 
 
-@pytest.fixture(
-    params=[
-        pytest.param(("en", "Exact", "Off by 1,234.5 ISK."), id="en"),
-        pytest.param(("cs", "Přesně", "Chybí 1 234,5 ISK."), id="cs"),
-    ]
+@pytest.mark.parametrize(
+    ("locale", "exact", "sentence"),
+    [
+        pytest.param("en", "Exact", "Off by 1,234.5 ISK.", id="en"),
+        pytest.param("cs", "Přesně", "Chybí 1 234,5 ISK.", id="cs"),
+    ],
 )
-def mismatch_locale(request, new_item_modal, split_expanded, stub):
-    """Switch the open modal's UI to a locale and stub preview-split with a 422 sum_mismatch.
-
-    Returns that locale's `(Exact button label, expected sentence)`.
-    """
-    locale, exact, sentence = request.param
+def test_exact_mode_mismatch_renders_sum_mismatch_from_the_catalog(
+    new_item_modal, split_expanded, amount, stub, locale, exact, sentence
+):
+    """A stubbed 422 sum_mismatch renders as the locale's catalog sentence, diff formatted."""
     new_item_modal.page.evaluate(
         "async (locale) => (await import('/js/i18n/index.js')).setLocale(locale)", locale
     )
     stub(PREVIEW_URL, lambda request: (422, SUM_MISMATCH))
-    return exact, sentence
-
-
-def test_exact_mode_mismatch_renders_sum_mismatch_from_the_catalog(
-    new_item_modal, amount, mismatch_locale
-):
-    """A stubbed 422 sum_mismatch renders as the locale's catalog sentence, diff formatted."""
-    exact, sentence = mismatch_locale
     amount.fill("100")
 
     new_item_modal.get_by_role("button", name=exact, exact=True).click()

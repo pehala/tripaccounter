@@ -200,3 +200,23 @@ def test_only_an_error_worth_debugging_outlasts_the_timeout(
     page.clock.run_for(7000)
 
     expect(page.locator(".alert-danger")).to_have_count(left)
+
+
+def test_repeated_failure_replaces_its_flash(new_item_modal, page, stub):
+    """Retrying into the same failure shows its message once; a different one is added below."""
+    answers = iter([(502, {}), (502, {}), (409, {"error": {"code": "conflict", "params": {}}})])
+    stub("**/api/v1/trips/*/items", lambda request: next(answers), method="POST")
+    new_item_modal.locator('input[name="name"]').fill("Snacks")
+    new_item_modal.locator('input[name="amount"]').fill("500")
+    save = new_item_modal.get_by_role("button", name="Save", exact=True)
+
+    for _ in range(3):
+        with page.expect_response("**/api/v1/trips/*/items"):
+            save.click()
+
+    expect(page.locator(".alert-danger")).to_have_text(
+        [
+            "The server gave no usable answer: POST /api/v1/trips/iceland-2026/items answered 502.",
+            "That couldn't be saved as it stands.",
+        ]
+    )

@@ -234,7 +234,8 @@ Note the dashed arrow: **a write is followed by a re-read, never by a local muta
    `api.js` adds two codes of its own: `bad_response` for an answer that is not the
    API's, such as a proxy's HTML page, and `unreachable` for no answer. These and
    `internal_error` name the request and its status, and their flash stays until closed;
-   every other flash goes after 6 seconds.
+   every other flash goes after 6 seconds. A repeat of a message still on screen
+   replaces it.
 
    **Input goes the other way.** The API takes canonical decimals only (`18400.50`), so
    `fmt.parse(text)` turns whatever the user typed in the current locale (`18 400,50`,
