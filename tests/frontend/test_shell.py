@@ -72,20 +72,20 @@ def test_navbar_itself_carries_no_build(page, mockserver):
 
 
 @pytest.mark.parametrize(
-    "answer",
+    ("status", "body"),
     [
-        pytest.param((404, {"error": {"code": "not_found", "params": {}}}), id="older-backend"),
-        pytest.param((500, {"error": {"code": "internal_error", "params": {}}}), id="failing"),
-        pytest.param((200, {"unrelated": True}), id="unrecognised-body"),
+        pytest.param(404, {"error": {"code": "not_found", "params": {}}}, id="older-backend"),
+        pytest.param(500, {"error": {"code": "internal_error", "params": {}}}, id="failing"),
+        pytest.param(200, {"unrelated": True}, id="unrecognised-body"),
     ],
 )
 def test_settings_menu_omits_the_build_when_the_call_cannot_be_answered(
-    page, stub, mockserver, answer
+    page, stub, mockserver, status, body
 ):
     """No version, no error, no empty line: the menu still offers language and theme."""
     errors = []
     page.on("pageerror", lambda exc: errors.append(exc))  # noqa: PLW0108 (bound method breaks Playwright's wrapper)
-    stub(VERSION_GLOB, lambda request: answer)
+    stub(VERSION_GLOB, lambda request: (status, body))
     page.goto(mockserver)
     open_settings(page)
 

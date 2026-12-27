@@ -274,19 +274,17 @@ def test_unlocking_twice_is_trip_not_settled(client, trip_url, settle, ids):
 
 
 @pytest.mark.parametrize(
-    "change",
+    ("field", "value"),
     [
-        pytest.param(("amount", lambda ids: "200.00"), id="amount"),
-        pytest.param(("currency_id", lambda ids: ids["eur"]), id="currency"),
-        pytest.param(("payer_id", lambda ids: ids["ann"]), id="payer"),
-        pytest.param(("split_mode", lambda ids: "shares"), id="split-mode"),
-        pytest.param(("shares", lambda ids: [{"person_id": ids["petr"]}]), id="shares"),
+        pytest.param("amount", lambda ids: "200.00", id="amount"),
+        pytest.param("currency_id", lambda ids: ids["eur"], id="currency"),
+        pytest.param("payer_id", lambda ids: ids["ann"], id="payer"),
+        pytest.param("split_mode", lambda ids: "shares", id="split-mode"),
+        pytest.param("shares", lambda ids: [{"person_id": ids["petr"]}], id="shares"),
     ],
 )
-def test_settled_item_rejects_a_changed_locked_field(client, trip_url, settled, ids, change):
+def test_settled_item_rejects_a_changed_locked_field(client, trip_url, settled, ids, field, value):
     """A locked field whose value differs from the stored one is trip_settled under itself."""
-    field, value = change
-
     response = client.patch(f"{trip_url}/items/{settled['item']['id']}", json={field: value(ids)})
 
     assert response.status_code == 409
