@@ -152,7 +152,8 @@ def test_stays_tab_costs_two_calls(items_page, count_requests, open_tab):
     """Opening the tab after Items fetches the stays and the exchange rates the Total offers."""
     calls = count_requests("*/api/v1/*")
 
-    open_tab("Accommodation")
+    with items_page.expect_response("**/exchange-rates"):
+        open_tab("Accommodation")
     expect(items_page.locator(".stay-card")).to_have_count(1)
 
     assert len(calls) == 2
