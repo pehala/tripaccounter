@@ -14,7 +14,8 @@ import { TimezoneSelect } from './TimezoneSelect.js';
 import { lastZone, rememberZone, whenBody } from '../zones.js';
 
 // What the form asks for first is the amount, the name, who paid, how it splits and the
-// labels; the rest has a default and sits in this folded section, open on an edit.
+// labels; the rest has a default and sits in this folded section, open on an edit. The
+// browser cannot point at an invalid field while it is folded, so one unfolds it.
 const DETAILS = 'item-details';
 const DETAIL_FIELDS = ['wallet_id', 'country_id', 'stay_id', 'occurred_at', 'occurred_tz', 'city', 'map_url', 'lat', 'lon'];
 
@@ -487,7 +488,7 @@ export function ItemModal({ trip, labels, entry, onClose }) {
                 <span class="ms-auto small text-body-secondary text-end">${detailsSummary()}</span>
                 <i class="bi bi-chevron-down"></i>
               </button>
-              <div class="collapse ${isEdit ? 'show' : ''}" id=${DETAILS}>
+              <div class="collapse ${isEdit ? 'show' : ''}" id=${DETAILS} onInvalidCapture=${() => showCollapse(DETAILS)}>
                 <div class="row g-3 px-3 pb-3 pt-1">
                   <div class="col-12 col-sm-6">
                     <label class="form-label small mb-1">${t('item.when_label')}</label>

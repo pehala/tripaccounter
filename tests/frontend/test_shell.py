@@ -113,6 +113,16 @@ def test_theme_follows_the_system_until_one_is_picked(page, mockserver, stored, 
     expect(page.locator("meta[name=theme-color]")).to_have_attribute("content", bar)
 
 
+def test_a_light_page_on_a_dark_system_keeps_light_browser_controls(page, mockserver):
+    """The menu's light choice reaches the controls the browser draws, not only Bootstrap's."""
+    page.emulate_media(color_scheme="dark")
+    page.add_init_script("window.localStorage.setItem('theme', 'light')")
+
+    page.goto(mockserver)
+
+    expect(page.locator("html")).to_have_css("color-scheme", "light")
+
+
 def test_status_bar_colour_follows_the_theme(page, mockserver):
     """An installed app's status bar turns dark with the page, and is dark again after a reload."""
     bar = page.locator("meta[name=theme-color]")

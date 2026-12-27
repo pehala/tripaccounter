@@ -4,6 +4,9 @@
   --z-sticky: 5;       /* sticky bars below page chrome (Bootstrap dropdowns, modals), above content */
   --z-chrome: 1030;    /* clears Bootstrap's own sticky-top header (z-index 1020) */
 }
+/* Bootstrap says this for dark alone; without it a light page on a dark system gets the
+   browser's dark controls. */
+[data-bs-theme="light"] { color-scheme: light; }
 body { padding-bottom: 5rem; }
 .num { font-variant-numeric: tabular-nums; }
 

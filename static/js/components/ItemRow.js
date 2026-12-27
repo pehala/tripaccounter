@@ -6,7 +6,8 @@ import { EditButton } from './EditButton.js';
 import { LabelBadge } from './LabelBadge.js';
 
 // What it was, who paid, how much. Everybody in, equally, is the default split, so its
-// one share shows once under the amount; any other split lists each person's.
+// one share shows once under the amount; any other split lists each person's. Everybody
+// is the roster: an inactive person left out has no entry in `shares` at all.
 // `inStay` is a row listed under its own stay: the card already says where and which
 // stay, and there is no day header above it, so the row carries its date instead.
 export function ItemRow({ item, trip, locale, onSelect, inStay = false }) {
@@ -21,7 +22,8 @@ export function ItemRow({ item, trip, locale, onSelect, inStay = false }) {
   const mapHref = item.map_url
     || `https://www.google.com/maps/search/?api=1&query=${item.lat},${item.lon}`;
   const { mode, shares } = item.split;
-  const sharedByAll = mode === 'equal' && shares.every((s) => s.owed !== null && s.owed !== undefined);
+  const owedBy = (person) => shares.find((s) => s.person_id === person.id)?.owed ?? null;
+  const sharedByAll = mode === 'equal' && trip.people.every((person) => owedBy(person) !== null);
 
   return html`
     <div class="list-group-item item-row d-flex gap-2 py-2 px-3">
@@ -47,11 +49,11 @@ export function ItemRow({ item, trip, locale, onSelect, inStay = false }) {
         ${!sharedByAll && html`
           <small class="owed num d-block mt-1">
             ${trip.people.map((person) => {
-              const share = shares.find((s) => s.person_id === person.id);
-              if (share?.owed === null || share?.owed === undefined) return '';
+              const owed = owedBy(person);
+              if (owed === null) return '';
               return html`
                 <span key=${person.id}>
-                  <${Avatar} person=${person} />${money(share.owed, locale)} ${item.currency_code}
+                  <${Avatar} person=${person} />${money(owed, locale)} ${item.currency_code}
                 </span>
               `;
             })}
