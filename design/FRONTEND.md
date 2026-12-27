@@ -78,7 +78,7 @@ static/
     │   ├── Trip.js       title + sticky one-row tabs, picks the tab view
     │   ├── Items.js      day groups (items + transfers merged), empty state, FAB
     │   ├── Balances.js   Total + per-currency, net and settle-up open, jump-to sidebar
-    │   ├── Wallets.js    a card per person who tracks a wallet, a balance row per currency;
+    │   ├── Wallets.js    a card per person who tracks a wallet or exchanged money, a balance row per currency;
     │   │                 untracked wallets share one line per person
     │   ├── Stays.js      one card per stay: city in the title, dates, country, website link, search, server
     │   │                 totals with the per-night figure beside each, and, on a multi-currency trip, the Total's
@@ -115,7 +115,7 @@ static/
         ├── StatsChart.js   the Chart.js instance: imports chart.js on mount, owns
         │                   the canvas, rebuilds on data or theme change
         ├── ItemRow.js      name and amount, payer · time · place, labels and links;
-        │                   one share under the amount when everybody is in equally,
+        │                   one share under the amount when the whole roster is in equally,
         │                   each person's for any other split
         ├── TransferRow.js  DayGroup.js
         ├── EditButton.js   the pencil that opens a row's modal, named by the row
@@ -123,7 +123,7 @@ static/
         ├── ItemModal.js    Expense/Transfer switch + two modes, one component;
         │                   amount, name, payer, split and labels first, the rest under
         │                   *More details* — folded for a new expense, open on an edit
-        │                   and whenever the server refuses a field inside it;
+        │                   and whenever the browser or the server refuses a field inside it;
         │                   closing it with unsaved edits asks first
         ├── TransferFields.js  wallet selects, the from/to amount+currency pairs
         ├── SplitEditor.js  mode switch, weights/amounts, calls preview-split
@@ -280,7 +280,8 @@ the viewer's own zone enters nowhere.
 
 **Theme** is `localStorage['theme']`, else the system's `prefers-color-scheme`, applied
 in `index.html` before the first paint. Text and controls keep a 4.5:1 contrast in both
-themes; `app.css` holds the few Bootstrap colours that need raising for it.
+themes; `app.css` holds the few Bootstrap colours that need raising for it. Either theme
+sets `color-scheme`, so the controls the browser draws match the page.
 
 **Every control is a real one.** A value that opens an editor is a `<button>`, every
 input has a label or an `aria-label`, and an icon-only button names what it acts on.

@@ -319,6 +319,23 @@ def test_a_refused_detail_unfolds_the_section_it_sits_in(new_item_modal, stub):
     expect(new_item_modal.locator("#item-details .invalid-feedback")).to_be_visible()
 
 
+@pytest.fixture
+def no_countries(fixture_data):
+    """Leave the trip without a country, so the required country select has nothing to pick."""
+    fixture_data["trip"]["trip"]["countries"] = []
+
+
+def test_an_invalid_detail_unfolds_the_section_it_sits_in(no_countries, new_item_modal):
+    """Save on a folded, empty required field opens *More details* and focuses that field."""
+    new_item_modal.locator('input[name="amount"]').fill("500")
+    new_item_modal.locator('input[name="name"]').fill("Snacks")
+
+    new_item_modal.get_by_role("button", name="Save", exact=True).click()
+
+    expect(new_item_modal.locator('select[name="country_id"]')).to_be_visible()
+    expect(new_item_modal.locator('select[name="country_id"]')).to_be_focused()
+
+
 # ---- Per-item time zone --------------------------------------------------------
 
 

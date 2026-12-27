@@ -66,6 +66,17 @@ def test_person_card_lists_average_exchange_rates(open_trip):
     expect(ann_card.locator(".exchange-rate")).to_have_count(0)
 
 
+def test_exchange_between_untracked_wallets_still_shows_its_rate(fixture_data, open_trip):
+    """Bob tracks no wallet but exchanged money, so he gets a card that ends in his rate."""
+    rates = fixture_data["exchange_rates"]["exchange_rates"]
+    rates.append({**rates[0], "person_id": 3, "leftover": 0, "leftover_rate": None})
+    page = open_trip("wallets")
+
+    bob_card = page.locator(".card").filter(has=page.locator(".card-header", has_text="Bob"))
+    expect(bob_card).to_contain_text("Card · untracked")
+    expect(bob_card.locator(".exchange-rate")).to_have_text(["1 ISK = 0.007 EUR"])
+
+
 def test_wallets_tab_first_open_is_two_calls_revisit_is_none(items_page, count_requests, open_tab):
     """The Wallets tab is the report plus the exchange rates on first open, none on a revisit."""
     calls = count_requests("*/api/v1/*")

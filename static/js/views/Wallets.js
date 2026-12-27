@@ -90,20 +90,28 @@ export function Wallets() {
     .filter((person) => byPerson.has(person.id))
     .map((person) => {
       const wallets = byPerson.get(person.id);
-      return { person, tracked: wallets.filter((w) => w.tracked), untracked: wallets.filter((w) => !w.tracked) };
+      return {
+        person,
+        tracked: wallets.filter((w) => w.tracked),
+        untracked: wallets.filter((w) => !w.tracked),
+        rates: store.exchangeRates.filter((row) => row.person_id === person.id),
+      };
     });
-  const withBalance = owners.filter(({ tracked }) => tracked.length > 0);
-  const without = owners.filter(({ tracked }) => tracked.length === 0);
+  // A card holds figures: a tracked wallet's balances, or the rates of an exchange
+  // between wallets nobody tracks.
+  const hasFigures = ({ tracked, rates }) => tracked.length > 0 || rates.length > 0;
+  const withCard = owners.filter(hasFigures);
+  const without = owners.filter((owner) => !hasFigures(owner));
 
   return html`
-    ${withBalance.map(({ person, tracked, untracked }) => html`
+    ${withCard.map(({ person, tracked, untracked, rates }) => html`
       <div key=${person.id} class="card shadow-sm mb-3 wallet-owner">
         <div class="card-header fw-semibold"><${Avatar} person=${person} /> ${person.name}</div>
         <ul class="list-group list-group-flush">
           ${tracked.map((w) => html`<${WalletRow} key=${w.id} wallet=${w} locale=${locale} />`)}
           ${untracked.length > 0 && html`<li class="list-group-item"><${UntrackedLine} wallets=${untracked} /></li>`}
         </ul>
-        <${RatesFooter} rows=${store.exchangeRates.filter((row) => row.person_id === person.id)} locale=${locale} />
+        <${RatesFooter} rows=${rates} locale=${locale} />
       </div>
     `)}
     ${without.length > 0 && html`

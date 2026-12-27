@@ -45,6 +45,23 @@ def zero_share_item(fixture_data):
     }
 
 
+@pytest.fixture
+def item_without_inactive_eva(fixture_data):
+    """Deactivate Eva; return Dinner at Messinn split equally among the other three.
+
+    An inactive person left out has no entry in the split at all.
+    """
+    eva = next(person for person in fixture_data["trip"]["trip"]["people"] if person["id"] == 4)
+    eva["active"] = False
+    return {
+        **fixture_data["items"]["items"][0],
+        "split": {
+            "mode": "equal",
+            "shares": [{"person_id": pid, "weight": "1", "owed": 50} for pid in (1, 2, 3)],
+        },
+    }
+
+
 def wall_time(wall):
     """Return the four time fields of a row at `wall`, in the fixture trip's zone."""
     return {
@@ -102,6 +119,17 @@ def test_a_split_shared_equally_by_everyone_shows_the_share_once(shared_items_pa
 
     expect(row.locator(".item-each")).to_have_text("4,600 each")
     expect(row.locator(".owed")).to_have_count(0)
+
+
+def test_an_equal_split_without_an_inactive_person_names_who_is_in(
+    serve_items, item_without_inactive_eva, open_trip
+):
+    """Three of four people sharing equally get a chip each, though every listed share is owed."""
+    serve_items([item_without_inactive_eva], day_totals=[], transfers=[])
+    row = open_trip().locator(ROW, has_text="Dinner at Messinn")
+
+    expect(row.locator(".owed span")).to_have_text(["P50 ISK", "A50 ISK", "B50 ISK"])
+    expect(row.locator(".item-each")).to_have_count(0)
 
 
 def test_owed_zero_renders_as_a_zero_and_null_share_gets_no_chip(
