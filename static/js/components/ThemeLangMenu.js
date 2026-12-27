@@ -18,6 +18,8 @@ export function ThemeLangMenu({ version }) {
     const next = theme === 'dark' ? 'light' : 'dark';
     document.documentElement.dataset.bsTheme = next;
     localStorage.setItem('theme', next);
+    const bar = document.querySelector('meta[name=theme-color]');
+    bar.content = bar.dataset[next];
     setTheme(next);
   }
 

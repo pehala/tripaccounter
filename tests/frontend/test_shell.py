@@ -92,3 +92,16 @@ def test_settings_menu_omits_the_build_when_the_call_cannot_be_answered(
     expect(page.get_by_role("button", name="English")).to_be_visible()
     expect(page.locator(BUILD_VERSION)).to_have_count(0)
     assert errors == []
+
+
+def test_status_bar_colour_follows_the_theme(page, mockserver):
+    """An installed app's status bar turns dark with the page, and is dark again after a reload."""
+    bar = page.locator("meta[name=theme-color]")
+    page.goto(mockserver)
+    expect(bar).to_have_attribute("content", "#ffffff")
+
+    open_settings(page).get_by_role("button", name="Dark mode").click()
+    expect(bar).to_have_attribute("content", "#212529")
+
+    page.reload()
+    expect(bar).to_have_attribute("content", "#212529")

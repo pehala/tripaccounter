@@ -255,6 +255,11 @@ export default {
   'setup.timezone_label': 'Časové pásmo',
   'setup.dates_placeholder': 'nenastaveno',
 
+  'install.title': 'Aplikace',
+  'install.link': 'Nainstalovat aplikaci',
+  'install.hint': 'Přidá Trip Accounter na plochu telefonu.',
+  'install.manual': 'Otevřete nabídku prohlížeče a zvolte „Nainstalovat aplikaci“ nebo „Přidat na plochu“.',
+
   'err.required': 'Zadejte název.',
   'err.too_long': 'Zkraťte na {max} znaků.',
   'err.invalid_amount': 'Zadejte částku.',

@@ -35,8 +35,9 @@ from app.services.errors.fields import RequiredError
 logger = logging.getLogger("app")
 
 # index.html's own assets are the only root-relative references in it; the CDN tags
-# and the import map's URLs are absolute `https://` and do not match.
-LOCAL_ASSET_REF = re.compile(r'\b(href|src)="/')
+# and the import map's URLs are absolute `https://` and do not match. `/pwa/` keeps its
+# address across builds, so it is left as written.
+LOCAL_ASSET_REF = re.compile(r'\b(href|src)="/(?!pwa/)')
 
 ROUTERS = (
     trips.router,
@@ -124,6 +125,16 @@ class ETagMiddleware(BaseHTTPMiddleware):
             headers=headers,
             media_type=response.media_type,
         )
+
+
+class RevalidatedStaticFiles(StaticFiles):
+    """Static files at an address that outlives a build, so a client asks before reusing one."""
+
+    def file_response(self, *args, **kwargs) -> Response:
+        """Answer as `StaticFiles` does, 304 included, with `no-cache` on top."""
+        response = super().file_response(*args, **kwargs)
+        response.headers["cache-control"] = "no-cache"
+        return response
 
 
 def index_html(index_file: Path, asset_prefix: str) -> bytes:
@@ -262,6 +273,12 @@ def create_app() -> FastAPI:
     index_file = settings.static_dir / "index.html"
     if index_file.exists():
         add_index_routes(app, index_file, asset_prefix)
+
+    # The web app manifest and its icons: an installed app is tied to their URLs, so they
+    # stay the same in every build.
+    pwa_dir = settings.static_dir / "pwa"
+    if pwa_dir.exists():
+        app.mount("/pwa", RevalidatedStaticFiles(directory=pwa_dir), name="pwa")
 
     if settings.static_dir.exists():
         app.mount(asset_prefix or "/", StaticFiles(directory=settings.static_dir), name="static")

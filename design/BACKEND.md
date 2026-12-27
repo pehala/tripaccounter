@@ -216,7 +216,7 @@ lives, which is rarely where the code that answers it lives.
 | `test_validation.py` | the `API.md` §4 table, row by row, each as a real request |
 | `test_errors.py` | catalog ↔ contract ↔ wire consistency; no `message` key anywhere |
 | `test_http.py` | malformed JSON, unknown fields, `204` bodies, the `500` correlation `ref` |
-| `test_static.py` | `/` and `/t/{slug}` serve `index.html`; nothing under `/api/v1` returns HTML; the versioned asset mount under `TA_BUILD_ID` and the unversioned one without it |
+| `test_static.py` | `/` and `/t/{slug}` serve `index.html`; nothing under `/api/v1` returns HTML; the versioned asset mount under `TA_BUILD_ID` and the unversioned one without it; `/pwa/` at one address in both |
 | `test_version.py` | `GET /api/v1/version` — the build id and time from `TA_BUILD_ID`/`TA_BUILD_TIME`, `dev` and `null` without them |
 | `test_seed.py` | the demo seed `make seed` writes: `seed_demo` loads, and every endpoint reads it back |
 | `test_money.py` | **the only file that imports a service** — parsing, `to_wire`, the share expression, settle-up rounding |

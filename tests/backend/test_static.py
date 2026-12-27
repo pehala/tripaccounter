@@ -81,6 +81,36 @@ def test_index_references_unversioned_assets_without_a_build_id(client):
     assert '<script type="module" src="/js/app.js"></script>' in body
 
 
+# --- the web app manifest: one address in every build --------------------------------
+
+
+@pytest.mark.parametrize(
+    "app_client",
+    [pytest.param("client", id="dev"), pytest.param("versioned_client", id="versioned")],
+)
+def test_manifest_and_its_icons_keep_one_address_in_every_build(request, app_client):
+    """An installed app is tied to these URLs, so a build id must neither move nor break them."""
+    http = request.getfixturevalue(app_client)
+
+    assert '<link rel="manifest" href="/pwa/manifest.webmanifest">' in http.get("/").text
+    manifest = http.get("/pwa/manifest.webmanifest")
+    assert manifest.headers["content-type"] == "application/manifest+json"
+    icons = [http.get(f"/pwa/{icon['src']}") for icon in manifest.json()["icons"]]
+    assert [icon.headers["content-type"] for icon in icons] == ["image/png"] * 3
+
+
+def test_manifest_is_revalidated_on_every_load(versioned_client):
+    """Its URL never changes, so a client must ask each time, and an unchanged file costs a 304."""
+    first = versioned_client.get("/pwa/manifest.webmanifest")
+    second = versioned_client.get(
+        "/pwa/manifest.webmanifest", headers={"if-none-match": first.headers["etag"]}
+    )
+
+    assert first.headers["cache-control"] == "no-cache"
+    assert second.status_code == 304
+    assert second.headers["cache-control"] == "no-cache"
+
+
 # --- with a build id: the versioned mount ------------------------------------------
 
 

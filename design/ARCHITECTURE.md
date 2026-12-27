@@ -55,7 +55,9 @@ inherits the prefix for free, so nothing under `js/` is ever rewritten and no bu
 step appears. Every asset URL is then unique to its build, which is what lets the
 proxy in front cache them permanently; `index.html`, which names the build id, is the
 one file kept on `no-cache`. Unset, the assets sit at `/` uncacheable, which is what
-the dev server wants. [`../DEPLOY.md`](../DEPLOY.md) has the nginx side.
+the dev server wants. `static/pwa/` — the web app manifest and its icons — is served at
+`/pwa/` in every build and revalidated, because an installed app is tied to those URLs.
+[`../DEPLOY.md`](../DEPLOY.md) has the nginx side.
 
 ## 2. One request, end to end
 
