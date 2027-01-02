@@ -85,7 +85,8 @@ static/
     │   │                 rate form and a converted total line per card; add a stay, or an expense under one
     │   ├── Stats.js      one toolbar (currency, breakdown, dates, list or chart), then the
     │   │                 picked currency's or the Total's breakdown
-    │   ├── Map.js        pins from the items' and stays' coordinates, filters, the
+    │   ├── Map.js        pins from the items' and stays' coordinates (an item without its own sits on
+    │   │                 its stay's pin), filters, the
     │   │                 selected pin's expense list
     │   ├── Setup.js      composes the setup sections
     │   └── setup/

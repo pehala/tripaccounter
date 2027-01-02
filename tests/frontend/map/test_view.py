@@ -1,10 +1,11 @@
 """Tests for views/Map.js.
 
-An expense carrying lat/lon becomes a pin; one without simply is not on the map, and
-the count line says how many of the trip's expenses made it. Expenses sharing a
-coordinate share a pin, whose panel lists each of them with its own amount and opens
-the edit modal — the panel never totals anything, because the frontend never sums
-money (design/FRONTEND.md §4 rule 1).
+An expense carrying lat/lon becomes a pin, one without sits on its stay's pin, and one
+with neither is not on the map; the count line says how many of the trip's expenses
+made it. Expenses sharing a coordinate share a pin, whose panel lists each of them with
+its own amount and opens the edit modal — the panel never totals anything, because the
+frontend never sums money
+(design/FRONTEND.md §4 rule 1).
 """
 
 import pytest
@@ -57,8 +58,17 @@ def uncharted_map_page(serve_items, fixture_data, page, trip_url):
     return page
 
 
+@pytest.fixture
+def stays_only_map_page(serve_items, fixture_data, open_trip):
+    """Return the Map tab served a placed stay and expenses with neither coordinates nor a stay."""
+    items = fixture_data["items"]["items"]
+    serve_items([{**item, "lat": None, "lon": None, "stay_id": None} for item in items])
+
+    return open_trip("map")
+
+
 def test_each_coordinate_on_the_trip_becomes_one_pin(shared_map_page):
-    """Two of the fixture's five expenses carry lat/lon; the other three are not drawn."""
+    """Two of the fixture's five expenses carry lat/lon, and each is a pin of its own."""
     expect(shared_map_page.locator(EXPENSE_PINS)).to_have_count(2)
     expect(shared_map_page.locator(MESSINN_PIN)).to_be_visible()
     expect(shared_map_page.locator(FUEL_PIN)).to_be_visible()
@@ -66,7 +76,7 @@ def test_each_coordinate_on_the_trip_becomes_one_pin(shared_map_page):
 
 def test_count_line_states_how_many_expenses_reached_the_map(shared_map_page):
     """Coordinates are optional, so the tab says how many of the trip's expenses it placed."""
-    expect(shared_map_page.get_by_text("2 expenses of 5 on the map")).to_be_visible()
+    expect(shared_map_page.get_by_text("3 expenses of 5 on the map")).to_be_visible()
 
 
 def test_clicking_a_pin_lists_its_expense_and_marks_itself_selected(map_page):
@@ -89,6 +99,22 @@ def test_a_stay_with_coordinates_is_its_own_pin_naming_it(map_page):
     expect(map_page.locator(f"{STAY_PIN}.map-pin-stay")).to_be_visible()
     expect(panel).to_contain_text("Guesthouse Vík")
     expect(panel).to_contain_text("13–15 Sep · 2 nights · Vík í Mýrdal")
+
+
+def test_a_map_of_stays_alone_does_not_blame_the_filters(stays_only_map_page):
+    """With no expense placed, no filter is what emptied the map of expenses."""
+    expect(stays_only_map_page.locator(STAY_PIN)).to_be_visible()
+    expect(stays_only_map_page.get_by_text("0 expenses of 5 on the map")).to_be_visible()
+    expect(stays_only_map_page.get_by_text("No expense matches these filters.")).to_be_hidden()
+
+
+def test_a_stays_pin_lists_its_expense_that_has_no_coordinates(map_page):
+    """An expense placed only through its stay is reached from the stay's pin."""
+    map_page.locator(STAY_PIN).click()
+
+    rows = map_page.locator(".map-stay .list-group-item")
+    expect(rows).to_have_count(1)
+    expect(rows).to_contain_text("Guesthouse Vík, 2 nights")
 
 
 def test_expenses_at_one_coordinate_share_a_pin_that_lists_them_all(twin_map_page):
@@ -195,7 +221,7 @@ def test_folding_the_controls_away_gives_the_map_their_space(map_page):
     after = map_page.evaluate(GEOMETRY)
     assert after["height"] > before["height"]
     assert 0 <= after["gap"] <= BOTTOM_GAP
-    expect(map_page.get_by_text("2 expenses of 5 on the map")).to_be_visible()
+    expect(map_page.get_by_text("3 expenses of 5 on the map")).to_be_visible()
 
 
 def test_picking_a_pin_unfolds_the_controls(map_page):

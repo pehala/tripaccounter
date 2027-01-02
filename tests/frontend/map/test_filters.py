@@ -9,7 +9,7 @@ than leaving an empty map to be read as "no coordinates".
 import pytest
 from playwright.sync_api import expect
 
-from tests.frontend.map.conftest import EXPENSE_PINS, FUEL_PIN, MESSINN_PIN, NEEDLE
+from tests.frontend.map.conftest import EXPENSE_PINS, FUEL_PIN, MESSINN_PIN, NEEDLE, STAY_PIN
 
 PARKING_PIN = '[data-pin="63.99790,-22.56280"]'
 
@@ -116,3 +116,16 @@ def test_clear_undoes_every_filter_at_once(dated_map_page):
 
     expect(dated_map_page.locator(EXPENSE_PINS)).to_have_count(3)
     expect(dated_map_page.get_by_placeholder(NEEDLE)).to_have_value("")
+
+
+def test_a_filter_reaches_the_expense_on_a_stays_pin(map_page):
+    """An expense shown on its stay's pin is filtered and counted like any other."""
+    map_page.get_by_placeholder(NEEDLE).fill("lodging")
+
+    expect(map_page.get_by_text("1 expense of 5 on the map")).to_be_visible()
+
+    map_page.get_by_placeholder(NEEDLE).fill("restaurant")
+    map_page.locator(STAY_PIN).click()
+
+    expect(map_page.locator(".map-stay")).to_be_visible()
+    expect(map_page.locator(".map-stay .list-group-item")).to_have_count(0)
