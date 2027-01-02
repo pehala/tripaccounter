@@ -11,11 +11,11 @@ function currentTheme() {
 // Language, theme and install controls, identical on every page (trip list, new-trip form,
 // every trip tab) — not tied to a trip being loaded. `version` is the running build
 // ({ version, built_at }) or null; the menu ends with it when there is one.
-// The install item is absent inside the installed app. Where the browser has made no
-// install offer, the item explains how to install from the browser's own menu.
+// The install item shows only where the app can be installed. Where the browser has made
+// no install offer, the item explains how to install from the browser's own menu.
 export function ThemeLangMenu({ version }) {
   const [theme, setTheme] = useState(currentTheme());
-  const { installed, install } = useInstall();
+  const { installable, install } = useInstall();
   const [manual, setManual] = useState(false);
   const locale = getLocale();
 
@@ -54,7 +54,7 @@ export function ThemeLangMenu({ version }) {
             ${theme === 'dark' ? t('theme.light') : t('theme.dark')}
           </button>
         </li>
-        ${!installed && html`
+        ${installable && html`
           <li>
             <button class="dropdown-item" type="button" onClick=${onInstall}>
               <i class="bi bi-phone me-2"></i>${t('install.link')}

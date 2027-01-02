@@ -65,7 +65,7 @@ static/
     ├── filter.js         itemMatches() — the one needle matcher, shared by the
     │                     item feed and the map
     ├── install.js        useInstall(): keeps the browser's install offer for the
-    │                     settings menu, and knows when the page runs as the app
+    │                     settings menu, and knows whether the app can be installed here
     ├── days.js           isBeforeTrip() — which days fold into "Before the trip",
     │                     shared by the item feed and the statistics page
     ├── tiles.js          the basemap URL, its zoom ceiling and its attribution
