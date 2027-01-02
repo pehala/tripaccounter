@@ -6,6 +6,12 @@ import { useEffect, useState } from 'preact/hooks';
 let offer = null;
 let installed = window.matchMedia('(display-mode: standalone)').matches;
 
+// Browsers that install from their own menu without ever making an offer: any on Android
+// or iOS (an iPad reports itself as a Mac with a touch screen), and Safari on macOS.
+const ua = navigator.userAgent;
+const manual = /Android|iPhone|iPad|iPod/.test(ua)
+  || (/Macintosh/.test(ua) && (navigator.maxTouchPoints > 1 || /Version\/.*Safari/.test(ua)));
+
 const listeners = new Set();
 function notify() { listeners.forEach((fn) => fn()); }
 
@@ -21,7 +27,7 @@ window.addEventListener('appinstalled', () => {
   notify();
 });
 
-// `installed`: running as the app, or installed during this page load.
+// `installable`: not already the app, and there is an offer or a menu to install from.
 // `install()`: opens the browser's own dialog and answers true, or answers false when
 // the browser has made no offer and the user has to go through its menu.
 export function useInstall() {
@@ -31,12 +37,13 @@ export function useInstall() {
     listeners.add(fn);
     return () => listeners.delete(fn);
   }, []);
-  return { installed, install };
+  return { installable: !installed && (offer !== null || manual), install };
 }
 
 function install() {
   if (!offer) return false;
   offer.prompt();
   offer = null; // an offer opens one dialog; the browser sends another if it is dismissed
+  notify();
   return true;
 }
