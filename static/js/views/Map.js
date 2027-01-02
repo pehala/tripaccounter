@@ -13,8 +13,9 @@ import { MapCanvas } from '../components/MapCanvas.js';
 import { MapFilters, NO_FILTERS } from '../components/MapFilters.js';
 
 // The tab reads store.items and nothing else: coordinates ride along on every item
-// the feed already loaded, so opening the map costs no call. Coordinates are optional,
-// so an expense without them is simply not on the map, and the count line says so.
+// the feed already loaded, so opening the map costs no call. Coordinates are optional:
+// an expense without its own sits on its stay's pin, one with neither is not on the map,
+// and the count line says how many made it.
 //
 // The map grows to the bottom of the viewport (app.css, .map-page), so everything else
 // - filters, the selected pin's expenses - sits above it, in one collapsible section:
@@ -23,16 +24,21 @@ import { MapFilters, NO_FILTERS } from '../components/MapFilters.js';
 
 const CONTROLS = 'map-controls';
 
-function placedItems(items) {
-  return items.filter((item) => item.lat && item.lon);
+function hasCoordinates(row) {
+  return Boolean(row.lat && row.lon);
 }
 
-// A stay with coordinates is a pin of its own, drawn apart from the expenses:
-// the map's filters narrow expenses, and a stay is not one.
-function stayPoints(stays) {
-  return stays
-    .filter((stay) => stay.lat && stay.lon)
-    .map((stay) => ({ key: `stay-${stay.id}`, lat: Number(stay.lat), lon: Number(stay.lon), items: [], stay }));
+// A stay with coordinates is a pin of its own, drawn apart from the expenses and
+// kept whatever the filters say. It holds the expenses of the stay that have no
+// coordinates of their own.
+function stayPoints(stays, items) {
+  return stays.filter(hasCoordinates).map((stay) => ({
+    key: `stay-${stay.id}`,
+    lat: Number(stay.lat),
+    lon: Number(stay.lon),
+    items: items.filter((item) => !hasCoordinates(item) && item.stay_id === stay.id),
+    stay,
+  }));
 }
 
 function keep(item, filters) {
@@ -95,20 +101,42 @@ export function Map() {
     };
   }, [store.items]);
 
-  const placed = useMemo(() => placedItems(store.items || []), [store.items]);
-  const stays = useMemo(() => stayPoints(store.trip.stays || []), [store.trip]);
-  const points = useMemo(
-    () => [...groupByCoordinate(placed.filter((item) => keep(item, filters))), ...stays],
-    [placed, filters, stays],
+  const stays = useMemo(() => (store.trip.stays || []).filter(hasCoordinates), [store.trip]);
+  const placed = useMemo(
+    () => (store.items || []).filter((item) => hasCoordinates(item) || stays.some((stay) => stay.id === item.stay_id)),
+    [store.items, stays],
   );
+  const points = useMemo(() => {
+    const kept = placed.filter((item) => keep(item, filters));
+    return [...groupByCoordinate(kept.filter(hasCoordinates)), ...stayPoints(stays, kept)];
+  }, [placed, filters, stays]);
 
   if (!store.items) return html`<${Loading} />`;
   if (placed.length === 0 && stays.length === 0) return html`<p class="text-body-secondary">${t('map.empty')}</p>`;
 
   const shown = points.reduce((count, point) => count + point.items.length, 0);
+  // Only a filter can empty a map that has placed expenses; without any, it has none to match.
+  const noMatches = shown === 0 && placed.length > 0;
   const selected = points.find((point) => point.key === selectedKey) || null;
   const head = selected?.items[0];
   const payerOf = (item) => store.trip.people.find((person) => person.id === item.payer_id);
+
+  const expenseList = (items) => html`
+    <div class="list-group list-group-flush">
+      ${items.map((item) => html`
+        <button key=${item.id} type="button"
+                class="list-group-item list-group-item-action d-flex gap-3 text-start py-2 px-3"
+                onClick=${() => setModalEntry({ kind: 'item', row: item })}>
+          <span class="flex-grow-1 min-w-0">
+            <span class="d-block fw-semibold lh-sm">${item.name}</span>
+            <small class="text-body-secondary d-block lh-sm">${wallClock(item.occurred_at, locale)} · <${Avatar} person=${payerOf(item)} /> ${t('items.paid_by', { name: payerOf(item)?.name || '' })}</small>
+          </span>
+          <span class="text-end num text-nowrap fw-semibold">
+            ${money(item.amount, locale)} ${item.currency_code}
+          </span>
+        </button>
+      `)}
+    </div>`;
 
   return html`
     <div class="map-page d-flex flex-column flex-grow-1">
@@ -118,7 +146,7 @@ export function Map() {
         <${MapFilters} filters=${filters} labels=${[...new Set(placed.flatMap((item) => item.labels))].sort((a, b) => a.localeCompare(b))}
                        onChange=${(patch) => setFilters((current) => ({ ...current, ...patch }))} />
 
-        ${shown === 0 && html`<p class="text-body-secondary mb-0">${t('map.no_matches')}</p>`}
+        ${noMatches && html`<p class="text-body-secondary mb-0">${t('map.no_matches')}</p>`}
 
         ${selected?.stay && html`
           <div class="card shadow-sm map-stay">
@@ -134,6 +162,7 @@ export function Map() {
             <div class="card-body py-2 small">
               ${dateRange(selected.stay.check_in, selected.stay.check_out, locale)} · ${t('stays.nights', { n: selected.stay.nights })}${selected.stay.city ? ` · ${selected.stay.city}` : ''}
             </div>
+            ${expenseList(selected.items)}
           </div>`}
 
         ${selected && !selected.stay && html`
@@ -147,21 +176,7 @@ export function Map() {
               <button type="button" class="btn-close" aria-label=${t('map.close')}
                       onClick=${() => setSelectedKey(null)}></button>
             </div>
-            <div class="list-group list-group-flush">
-              ${selected.items.map((item) => html`
-                <button key=${item.id} type="button"
-                        class="list-group-item list-group-item-action d-flex gap-3 text-start py-2 px-3"
-                        onClick=${() => setModalEntry({ kind: 'item', row: item })}>
-                  <span class="flex-grow-1 min-w-0">
-                    <span class="d-block fw-semibold lh-sm">${item.name}</span>
-                    <small class="text-body-secondary d-block lh-sm">${wallClock(item.occurred_at, locale)} · <${Avatar} person=${payerOf(item)} /> ${t('items.paid_by', { name: payerOf(item)?.name || '' })}</small>
-                  </span>
-                  <span class="text-end num text-nowrap fw-semibold">
-                    ${money(item.amount, locale)} ${item.currency_code}
-                  </span>
-                </button>
-              `)}
-            </div>
+            ${expenseList(selected.items)}
           </div>`}
       <//>
       <div class="map-legend d-flex gap-3 small text-body-secondary mb-2">
@@ -170,7 +185,7 @@ export function Map() {
       </div>
 
       <${MapCanvas} points=${points} selectedKey=${selectedKey} focus=${focus} onSelect=${setSelectedKey}
-                    layout=${`${selectedKey ?? ''}:${selected?.items.length ?? 0}:${shown === 0}:${folds}`} />
+                    layout=${`${selectedKey ?? ''}:${selected?.items.length ?? 0}:${noMatches}:${folds}`} />
     </div>
 
     ${modalEntry !== undefined && html`
